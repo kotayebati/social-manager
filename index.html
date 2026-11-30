@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>إدارة حسابات التواصل الاجتماعي</title>
+<meta name="theme-color" content="#0b3d91">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<script src="config.js"></script>
+<style>
+:root{--bg:#eef2f7;--card:#ffffff;--ink:#0f172a;--mut:#64748b;--pri:#2563eb;--pri2:#0b3d91;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--line:#e2e8f0;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+#app{max-width:480px;margin:0 auto;min-height:100vh}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--pri2),var(--pri));color:#fff;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(11,61,145,.25)}
+header .ttl{font-weight:800;font-size:16.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#backBtn{background:rgba(255,255,255,.18);border:0;color:#fff;width:38px;height:38px;border-radius:11px;font-size:20px;cursor:pointer;line-height:1}
+.modebadge{background:#fff;color:var(--pri2);border:0;padding:6px 12px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+main{padding:14px 14px 26px}
+.foot{text-align:center;color:var(--mut);font-size:12px;padding:0 14px 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.card h3{margin:0 0 10px;font-size:15.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 8px;text-align:center;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.stat .num{font-size:27px;font-weight:800;color:var(--pri2);line-height:1.1}
+.stat .lbl{color:var(--mut);font-size:12.5px;margin-top:2px}
+.navcard{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px;margin-bottom:10px;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.navcard .ic{font-size:23px}
+.navcard .t{font-weight:700;font-size:15px}
+.navcard .d{color:var(--mut);font-size:12.5px}
+.navcard .arr{margin-inline-start:auto;color:var(--mut);font-size:18px}
+.btn{display:inline-block;background:var(--pri);color:#fff;border:0;padding:10px 16px;border-radius:11px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:center}
+.btn:active{opacity:.85}
+.btn.ghost{background:#fff;color:var(--pri2);border:1px solid var(--line)}
+.btn.danger{background:var(--bad)}
+.btn.okb{background:var(--ok)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:9px}
+.btn.block{display:block;width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14.5px;background:#fff;margin-bottom:10px;color:var(--ink)}
+textarea{line-height:1.7}
+label{font-size:13px;font-weight:700;display:block;margin-bottom:4px}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#e0e7ff;color:#3730a3}
+.badge.ok{background:#dcfce7;color:#166534}
+.badge.warn{background:#fef3c7;color:#92400e}
+.badge.bad{background:#fee2e2;color:#991b1b}
+.badge.gray{background:#e2e8f0;color:#475569}
+.mut{color:var(--mut);font-size:12.5px}
+.pre{white-space:pre-wrap;line-height:1.75;word-break:break-word}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot.on{background:var(--ok)} .dot.off{background:#cbd5e1}
+.acctrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.acctrow:last-child{border-bottom:0}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto;padding:4px 2px}
+.msg{max-width:88%;padding:10px 12px;border-radius:14px;line-height:1.65;white-space:pre-wrap;word-break:break-word;font-size:14.5px}
+.msg.bot{background:#fff;border:1px solid var(--line);align-self:flex-start}
+.msg.user{background:var(--pri);color:#fff;align-self:flex-end}
+.proposal{border:2px dashed var(--warn);background:#fffbeb;align-self:stretch;max-width:100%}
+.proposal.done{border-style:solid;border-color:var(--line);background:#f8fafc}
+.seg{display:flex;background:#e2e8f0;border-radius:999px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;padding:9px;border-radius:999px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;color:var(--mut)}
+.seg button.on{background:#fff;color:var(--pri2);box-shadow:0 1px 3px rgba(15,23,42,.18)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--pri2)}
+.prodimg{width:100%;height:160px;object-fit:cover;border-radius:10px;background:#e2e8f0;margin-bottom:10px}
+.sugg{background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px;margin-top:8px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.lockwrap{max-width:480px;margin:0 auto;padding:38px 18px}
+.lockicon{font-size:56px;text-align:center}
+.err{color:var(--bad);font-size:13.5px;font-weight:700;min-height:20px}
+.perm{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.perm:last-child{border-bottom:0}
+.perm input{width:auto;margin:0}
+.perm .pl{flex:1}
+</style>
+</head>
+<body>
+<div id="lockRoot"></div>
+<div id="app" style="display:none">
+  <header>
+    <button id="backBtn" onclick="goBack()" title="رجوع">❯</button>
+    <div class="ttl" id="screenTitle">الرئيسية</div>
+    <button class="modebadge" id="modeBadge" onclick="go('settings')">يدوي</button>
+  </header>
+  <main id="view"></main>
+  <div class="foot">إدارة حسابات التواصل الاجتماعي — النسخة المستضافة (تجريبية)</div>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   طبقة الإعدادات والبيانات
+   ------------------------------------------------------------
+   وضعان للعمل:
+   1) الوضع البعيد (Supabase): عندما تكون SUPABASE_URL و
+      SUPABASE_ANON_KEY في config.js قيمًا حقيقية (لا تبدأ بـ
+      YOUR-) يعمل التطبيق بحسابات حقيقية: دخول/تسجيل عبر
+      Supabase Auth، وكل البيانات عبر دوال RPC الآمنة api_*
+      في supabase/migration-001.sql (الجداول مغلقة بـ RLS
+      بلا وصول مباشر). تُخزَّن الجلسة في localStorage وتُجدَّد
+      تلقائيًا، وتُستخدم DB.state ذاكرةً وسيطة تُملأ من الخادم.
+   2) الوضع المحلي (احتياطي): عند غياب الإعدادات أو كونها
+      نائبة يعمل التطبيق كاملًا بـ localStorage كما كان.
+   لا يوجد في العميل أي مفتاح سرّي — مفتاح anon العام فقط.
+   كل عملية إنشاء تولّد client_request_id بصيغة UUID ليكون
+   إنشاءً idempotent على الخادم.
+   ============================================================ */
+var CFG = window.APP_CONFIG || {};
+function cfgReady(key){ var v = CFG[key]; return !!v && String(v).indexOf('YOUR-') === -1; }
+var REMOTE = cfgReady('SUPABASE_URL') && cfgReady('SUPABASE_ANON_KEY');
+var OWNER_ID = CFG.OWNER_ID || null;
+
+function $(s){ return document.querySelector(s); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function uid(){ return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9); }
+function uuidv4(){
+  var b = new Uint8Array(16);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+  else for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  var h = Array.prototype.map.call(b, function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+function nowISO(){ return new Date().toISOString(); }
+function fmtDT(iso){ if(!iso) return ''; var d = new Date(iso); return d.toLocaleDateString('ar-DZ') + ' • ' + d.toLocaleTimeString('ar-DZ', {hour:'2-digit', minute:'2-digit'}); }
+function algiersDateStr(d){ return new Intl.DateTimeFormat('en-CA', {timeZone:'Africa/Algiers', year:'numeric', month:'2-digit', day:'2-digit'}).format(d); }
+function dayDiffStr(a, b){ return Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 86400000); }
+function toast(msg){ var t = $('#toast'); t.textContent = msg; t.className = 'show'; setTimeout(function(){ t.className = ''; }, 2300); }
+function copyText(txt, okMsg){
+  function done(){ toast(okMsg || 'تم النسخ ✓'); }
+  function fallback(){ var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch(e){} document.body.removeChild(ta); }
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done).catch(fallback); } else { fallback(); }
+}
+function itemLink(kind, id){ return location.href.split('#')[0] + '#/' + kind + '/' + id; }
+function copyLink(kind, id){ copyText(itemLink(kind, id), 'تم نسخ الرابط بنجاح ✓'); }
+
+var PLATFORMS = ['فيسبوك', 'إنستغرام', 'تيك توك', 'يوتيوب'];
+var ACCOUNT_PLATFORMS = [
+  {key:'facebook',  name:'فيسبوك',   icon:'📘'},
+  {key:'instagram', name:'إنستغرام', icon:'📸'},
+  {key:'tiktok',    name:'تيك توك',  icon:'🎵'}
+];
+var ORDER_STATUSES = ['جديد', 'قيد التحضير', 'تم التسليم', 'ملغي'];
+
+function seedState(){
+  var t = nowISO();
+  return {
+    meta: {
+      trialStartedAt: t,
+      status: 'trial',               // trial | active
+      mode: 'manual',                // manual | auto
+      perms: {schedule:false, publish:false, delete:false, reply:false}
+    },
+    accounts: {
+      facebook:  {connected:false, name:'', demo:false},
+      instagram: {connected:false, name:'', demo:false},
+      tiktok:    {connected:false, name:'', demo:false}
+    },
+    products: [],
+    orders: [],
+    // بيانات تجريبية واضحة التعليم لصندوق الرسائل والتعليقات فقط،
+    // تُستبدل بالبيانات الحقيقية عند ربط الحسابات رسميًا.
+    messages: [
+      {id:uid(), platform:'فيسبوك', sender:'زبون تجريبي', body:'السلام عليكم، هل المنتج متوفر؟ وما هو السعر؟', unread:true, demo:true, ts:t},
+      {id:uid(), platform:'إنستغرام', sender:'زبونة تجريبية', body:'مرحبًا، هل يوجد توصيل إلى ولايتي؟', unread:true, demo:true, ts:t},
+      {id:uid(), platform:'تيك توك', sender:'متابع تجريبي', body:'محتوى رائع! كيف أطلب؟', unread:false, demo:true, ts:t}
+    ],
+    comments: [
+      {id:uid(), platform:'فيسبوك', author:'متابع تجريبي', body:'منشور جميل، بالتوفيق!', postRef:'منشور تجريبي', demo:true, ts:t},
+      {id:uid(), platform:'إنستغرام', author:'زبونة تجريبية', body:'ما هي أسعار منتجاتكم؟', postRef:'منشور تجريبي', demo:true, ts:t}
+    ],
+    posts: [],
+    contact: [],
+    notifications: [
+      {id:uid(), text:'مرحبًا بك في تطبيق إدارة حسابات التواصل الاجتماعي. بدأت فترتك التجريبية (3 أيام).', ts:t}
+    ],
+    codes: [],
+    chat: [
+      {id:uid(), role:'bot', kind:'text', text:'مرحبًا! أنا مساعدك الشخصي 🤖\nأجهّز المنشورات والأفكار والردود من بيانات تطبيقك الحقيقية فقط — لا أخترع أسعارًا ولا معلومات.\nجرّب: «أنشئ منشورًا لمنتج …» أو «ملخص اليوم».'}
+    ]
+  };
+}
+
+var LS_KEY = 'sma_state_v1';
+var SESSION_KEY = 'sma_session_v1';
+var DB = {
+  state: null,
+  remoteReady: false,
+  load: function(){
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw){ this.state = JSON.parse(raw); }
+    } catch(e){ this.state = null; }
+    if (!this.state || !this.state.meta){ this.state = seedState(); this.save(); }
+    if (!this.state.meta.trialStartedAt){ this.state.meta.trialStartedAt = nowISO(); this.save(); }
+  },
+  save: function(){ try { localStorage.setItem(LS_KEY, JSON.stringify(this.state)); } catch(e){} },
+  reset: function(){ try { localStorage.removeItem(LS_KEY); } catch(e){} this.state = seedState(); this.save(); }
+};
+
+/* ============================================================
+   المصادقة عبر Supabase Auth (REST مباشرة بـ fetch، بلا مكتبات)
+   الجلسة تُحفظ في localStorage وتُجدَّد عند قرب انتهائها.
+   ============================================================ */
+var AUTH = {
+  session: null,
+  load: function(){
+    try { var raw = localStorage.getItem(SESSION_KEY); if (raw) this.session = JSON.parse(raw); } catch(e){ this.session = null; }
+    if (this.session && !this.session.access_token) this.session = null;
+  },
+  save: function(){ try { localStorage.setItem(SESSION_KEY, JSON.stringify(this.session)); } catch(e){} },
+  clear: function(){ this.session = null; try { localStorage.removeItem(SESSION_KEY); } catch(e){} },
+  setFromTokenResponse: function(d){
+    this.session = {
+      access_token: d.access_token,
+      refresh_token: d.refresh_token,
+      expires_at: d.expires_at ? d.expires_at * 1000 : (Date.now() + (d.expires_in || 3600) * 1000),
+      user: d.user ? {id: d.user.id, email: d.user.email} : (this.session ? this.session.user : null)
+    };
+    this.save();
+  }
+};
+function sbHeaders(withAuth){
+  var h = {apikey: CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json'};
+  if (withAuth && AUTH.session) h.Authorization = 'Bearer ' + AUTH.session.access_token;
+  return h;
+}
+function sbErrMsg(d, status){
+  var m = (d && (d.msg || d.error_description || d.message || d.error)) || '';
+  if (m === 'Invalid login credentials') return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  if (m.indexOf('Email not confirmed') > -1) return 'لم يُؤكَّد بريدك بعد — افتح بريدك واضغط رابط التأكيد ثم سجّل الدخول.';
+  if (m.indexOf('User already registered') > -1) return 'هذا البريد مسجّل من قبل — سجّل الدخول بدلًا من إنشاء حساب.';
+  if (m.indexOf('Password should be') > -1) return 'كلمة المرور ضعيفة — اجعلها 6 أحرف على الأقل.';
+  return m ? ('حدث خطأ: ' + m) : ('حدث خطأ غير متوقع (' + status + '). حاول مجددًا.');
+}
+function sbAuthPost(path, body){
+  return fetch(CFG.SUPABASE_URL + path, {method:'POST', headers: sbHeaders(false), body: JSON.stringify(body)})
+    .then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(d){
+        if (!res.ok) throw new Error(sbErrMsg(d, res.status));
+        return d;
+      });
+    });
+}
+function authSignUp(email, password){
+  return sbAuthPost('/auth/v1/signup', {email: email, password: password}).then(function(d){
+    if (d && d.access_token){ AUTH.setFromTokenResponse(d); return {session: true}; }
+    return {confirm: true}; // تأكيد البريد مفعّل: أُنشئ الحساب بلا جلسة
+  });
+}
+function authSignIn(email, password){
+  return sbAuthPost('/auth/v1/token?grant_type=password', {email: email, password: password}).then(function(d){
+    AUTH.setFromTokenResponse(d);
+    return {session: true};
+  });
+}
+function authRefresh(){
+  if (!AUTH.session || !AUTH.session.refresh_token) return Promise.reject(new Error('لا توجد جلسة'));
+  return sbAuthPost('/auth/v1/token?grant_type=refresh_token', {refresh_token: AUTH.session.refresh_token}).then(function(d){
+    AUTH.setFromTokenResponse(d);
+    return AUTH.session;
+  });
+}
+function authLogoutRemote(){
+  if (!AUTH.session) return Promise.resolve();
+  return fetch(CFG.SUPABASE_URL + '/auth/v1/logout', {method:'POST', headers: sbHeaders(true)}).catch(function(){});
+}
+function ensureFreshToken(){
+  if (!AUTH.session) return Promise.reject(new Error('لا توجد جلسة'));
+  if (AUTH.session.expires_at && AUTH.session.expires_at - Date.now() > 60000) return Promise.resolve(AUTH.session);
+  return authRefresh();
+}
+
+/* ============================================================
+   استدعاء دوال RPC الآمنة (api_*) — الوصول الوحيد إلى الجداول
+   ============================================================ */
+function rpcOnce(name, args){
+  return fetch(CFG.SUPABASE_URL + '/rest/v1/rpc/' + name, {
+    method:'POST', headers: sbHeaders(true), body: JSON.stringify(args || {})
+  }).then(function(res){
+    if (res.status === 204) return {status: res.status, data: null};
+    return res.json().catch(function(){ return {}; }).then(function(d){ return {status: res.status, data: d}; });
+  });
+}
+function rpc(name, args){
+  return ensureFreshToken().then(function(){
+    return rpcOnce(name, args).then(function(r){
+      if (r.status === 401){
+        return authRefresh().then(function(){ return rpcOnce(name, args); }).then(function(r2){
+          if (r2.status >= 200 && r2.status < 300) return r2.data;
+          throw new Error(sbErrMsg(r2.data, r2.status));
+        });
+      }
+      if (r.status >= 200 && r.status < 300) return r.data;
+      throw new Error(sbErrMsg(r.data, r.status));
+    });
+  });
+}
+
+/* ---------- تحويل صفوف الخادم إلى أشكال الواجهة الحالية ---------- */
+function mapProduct(r){ return {id: r.id, requestId: r.client_request_id || '', name: r.name || '', price: r.price || '', description: r.description || '', image: r.image_url || '', quantity: r.quantity == null ? 0 : r.quantity, available: r.available !== false, createdAt: r.created_at || ''}; }
+function mapOrder(r){ return {id: r.id, requestId: r.client_request_id || '', customer: r.customer_name || '', productId: r.product_id || null, productName: r.product_name || '', qty: r.quantity == null ? 1 : r.quantity, phone: r.phone || '', address: r.address || '', platform: r.platform || '', status: r.status || 'جديد', createdAt: r.created_at || ''}; }
+function mapMessage(r){ return {id: r.id, platform: r.platform || '', sender: r.sender || '', body: r.body || '', unread: !r.is_read, demo: false, ts: r.created_at || ''}; }
+function mapComment(r){ return {id: r.id, platform: r.platform || '', author: r.author || '', body: r.body || '', postRef: r.post_ref || '', demo: false, ts: r.created_at || ''}; }
+function mapPost(r){ return {id: r.id, requestId: r.client_request_id || '', platform: r.platform || '', content: r.content || '', scheduledAt: r.scheduled_at || '', status: r.status || 'مجدول', createdAt: r.created_at || ''}; }
+function mapContact(r){ return {id: r.id, shop: r.shop_name || '', body: r.body || '', ts: r.created_at || '', read: !!r.is_read}; }
+function applyProfile(p){
+  if (!p) return;
+  DB.state.meta.status = p.status || 'trial';
+  DB.state.meta.trialStartedAt = p.trial_started_at || DB.state.meta.trialStartedAt;
+  DB.state.profileId = p.id;
+}
+/* جلب كل بيانات الحساب من الخادم وملء الذاكرة الوسيطة */
+function refreshRemote(){
+  return rpc('api_my_profile', {}).then(function(p){
+    applyProfile(p);
+    return Promise.all([
+      rpc('api_list_products', {}), rpc('api_list_orders', {}),
+      rpc('api_list_messages', {}), rpc('api_list_comments', {}),
+      rpc('api_list_posts', {}), rpc('api_list_contact_messages', {})
+    ]).then(function(rs){
+      DB.state.products = (rs[0] || []).map(mapProduct);
+      DB.state.orders = (rs[1] || []).map(mapOrder);
+      DB.state.messages = (rs[2] || []).map(mapMessage);
+      DB.state.comments = (rs[3] || []).map(mapComment);
+      DB.state.posts = (rs[4] || []).map(mapPost);
+      DB.state.contact = (rs[5] || []).map(mapContact);
+      DB.remoteReady = true;
+      DB.save();
+    });
+  });
+}
+
+function notify(text){
+  DB.state.notifications.unshift({id:uid(), text:text, ts:nowISO()});
+  if (DB.state.notifications.length > 20) DB.state.notifications.length = 20;
+}
+
+/* ---------- نظام التجربة والتفعيل ---------- */
+function trialInfo(){
+  var start = algiersDateStr(new Date(DB.state.meta.trialStartedAt));
+  var today = algiersDateStr(new Date());
+  var used = dayDiffStr(today, start);
+  return {used: used, remaining: 3 - used};
+}
+function isLocked(){
+  // الحالة من ملف الخادم في الوضع البعيد (api_my_profile)، ومحليًا في الوضع المحلي
+  if (DB.state.meta.status === 'active') return false;
+  if (DB.state.meta.status === 'locked') return true;
+  return trialInfo().remaining <= 0;
+}
+function genCodeString(){
+  var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = '', i;
+  for (i = 0; i < 8; i++){ s += chars.charAt(Math.floor(Math.random() * chars.length)); if (i === 3) s += '-'; }
+  return 'SBA-' + s;
+}
+function redeemCode(code){
+  code = String(code || '').trim().toUpperCase();
+  if (!code) return false;
+  var rec = null;
+  DB.state.codes.forEach(function(c){ if (c.code === code && !c.used) rec = c; });
+  if (!rec) return false;
+  rec.used = true; rec.usedAt = nowISO();
+  DB.state.meta.status = 'active';
+  notify('تم تفعيل الحساب بكود التفعيل');
+  DB.save();
+  return true;
+}
+/* استبدال كود التفعيل: محليًا فوري، وبعيدًا عبر api_redeem_activation_code
+   ثم إعادة التحقق من الملف من الخادم. done(ok) تُستدعى دائمًا. */
+function redeemCodeAsync(code, done){
+  code = String(code || '').trim().toUpperCase();
+  if (!REMOTE){ done(redeemCode(code)); return; }
+  if (!code){ done(false); return; }
+  rpc('api_redeem_activation_code', {p_code: code}).then(function(ok){
+    if (!ok){ done(false); return; }
+    rpc('api_my_profile', {}).then(function(p){
+      applyProfile(p);
+      notify('تم تفعيل الحساب بكود التفعيل');
+      DB.save();
+      done(DB.state.meta.status === 'active');
+    }).catch(function(){ done(false); });
+  }).catch(function(){ done(false); });
+}
+
+/* ============================================================
+   التوجيه (تنقّل هرمي بالبطاقات — لا توجد قائمة سفلية)
+   ============================================================ */
+var navStack = [{screen:'home', params:{}}];
+var uiTmp = {linkHelpFor:null, productImg:''};
+var TITLES = {
+  home:'الرئيسية', accounts:'الحسابات المرتبطة', assistant:'مساعدي الشخصي 🤖',
+  products:'المنتجات', productForm:'بطاقة منتج', orders:'الطلبات', orderForm:'طلب جديد',
+  messages:'الرسائل', comments:'التعليقات', posts:'المنشورات', postForm:'منشور جديد',
+  contact:'تواصل معنا', settings:'الإعدادات'
+};
+function go(screen, params){
+  navStack.push({screen:screen, params:params || {}});
+  render();
+  window.scrollTo(0, 0);
+}
+function goBack(){ if (navStack.length > 1){ navStack.pop(); render(); window.scrollTo(0, 0); } }
+function resetNav(){ navStack = [{screen:'home', params:{}}]; render(); }
+
+function render(){
+  if (REMOTE && !AUTH.session){ renderAuth(); return; }
+  if (REMOTE && !DB.remoteReady){ renderLoading(); return; }
+  if (isLocked()){
+    $('#app').style.display = 'none';
+    renderLock();
+    return;
+  }
+  $('#lockRoot').innerHTML = '';
+  $('#app').style.display = '';
+  var cur = navStack[navStack.length - 1];
+  $('#screenTitle').textContent = TITLES[cur.screen] || 'الرئيسية';
+  $('#backBtn').style.visibility = navStack.length > 1 ? 'visible' : 'hidden';
+  $('#modeBadge').textContent = DB.state.meta.mode === 'auto' ? '⚙️ تلقائي' : '✋ يدوي';
+  $('#view').innerHTML = VIEWS[cur.screen](cur.params || {});
+  if (cur.screen === 'assistant') scrollChat();
+}
+
+/* ============================================================
+   الشاشة الرئيسية
+   ============================================================ */
+function vHome(){
+  var s = DB.state, ti = trialInfo();
+  var unread = s.messages.filter(function(m){ return m.unread; }).length;
+  var sched = s.posts.filter(function(p){ return p.status === 'مجدول'; }).length;
+  var h = '';
+  if (s.meta.status === 'active'){
+    h += '<div class="card" style="border-color:#bbf7d0;background:#f0fdf4">✅ حسابك مفعّل. أهلًا بك من جديد.</div>';
+  } else {
+    var warnStyle = ti.remaining <= 1 ? ' style="border-color:#fecaca;background:#fef2f2"' : '';
+    h += '<div class="card"' + warnStyle + '>⏳ متبقّي من تجربتك المجانية: <b>' + Math.max(ti.remaining, 0) + ' أيام</b> من أصل 3 أيام. بعد انتهائها ستحتاج كود تفعيل من المالك، وبياناتك تبقى محفوظة ولا تُحذف.</div>';
+  }
+  h += '<div class="grid2">'
+    + '<div class="stat" onclick="go(\'messages\')"><div class="num">' + unread + '</div><div class="lbl">رسائل جديدة</div></div>'
+    + '<div class="stat" onclick="go(\'comments\')"><div class="num">' + s.comments.length + '</div><div class="lbl">تعليقات</div></div>'
+    + '<div class="stat" onclick="go(\'orders\')"><div class="num">' + s.orders.length + '</div><div class="lbl">طلبات</div></div>'
+    + '<div class="stat" onclick="go(\'posts\')"><div class="num">' + sched + '</div><div class="lbl">منشورات مجدولة</div></div>'
+    + '</div>';
+  h += '<div class="card"><h3>حالة الحسابات المرتبطة</h3>';
+  ACCOUNT_PLATFORMS.forEach(function(ap){
+    var a = s.accounts[ap.key];
+    h += '<div class="acctrow"><span class="dot ' + (a.connected ? 'on' : 'off') + '"></span><span>' + ap.icon + ' ' + ap.name + '</span>'
+      + '<span style="margin-inline-start:auto">' + (a.connected ? '<span class="badge ok">مربوط' + (a.demo ? ' (تجريبي)' : '') + '</span>' : '<span class="badge gray">غير مربوط</span>') + '</span></div>';
+  });
+  h += '<button class="btn ghost sm" style="margin-top:10px" onclick="go(\'accounts\')">إدارة الحسابات</button></div>';
+  h += '<div class="card"><h3>آخر التنبيهات</h3>';
+  if (!s.notifications.length) h += '<div class="mut">لا توجد تنبيهات.</div>';
+  s.notifications.slice(0, 5).forEach(function(n){
+    h += '<div style="padding:7px 0;border-bottom:1px solid var(--line)"><div>' + esc(n.text) + '</div><div class="mut">' + fmtDT(n.ts) + '</div></div>';
+  });
+  h += '</div>';
+  var nav = [
+    ['assistant','🤖','مساعدي الشخصي','منشورات وردود وأفكار من بياناتك'],
+    ['accounts','🔗','الحسابات','ربط فيسبوك وإنستغرام وتيك توك'],
+    ['products','📦','المنتجات','إضافة وتعديل منتجات محلك'],
+    ['orders','🛒','الطلبات','طلبات الزبائن وحالاتها'],
+    ['messages','✉️','الرسائل','صندوق موحّد واقتراحات ردود'],
+    ['comments','💬','التعليقات','تعليقات حساباتك وردود مقترحة'],
+    ['posts','🗓️','المنشورات المجدولة','ما سينشر ومتى'],
+    ['contact','📮','تواصل معنا','راسل مالك التطبيق لطلب كود التفعيل'],
+    ['settings','⚙️','الإعدادات','الوضع والأكواد والبيانات']
+  ];
+  nav.forEach(function(n){
+    h += '<div class="navcard" onclick="go(\'' + n[0] + '\')"><span class="ic">' + n[1] + '</span><span><div class="t">' + n[2] + '</div><div class="d">' + n[3] + '</div></span><span class="arr">‹</span></div>';
+  });
+  return h;
+}
+
+/* ============================================================
+   الحسابات
+   ============================================================ */
+function vAccounts(){
+  var s = DB.state, h = '';
+  h += '<div class="card"><div class="mut" style="font-size:13.5px;line-height:1.8">الربط الرسمي الحقيقي يتم عبر صفحة تسجيل الدخول الرسمية للمنصة (OAuth) ويحتاج تطبيقات مطوّر رسمية مسجّلة لدى فيسبوك وتيك توك بمفاتيح رسمية. حتى تجهيزها، يمكنك تجربة «الربط التجريبي» لمحاكاة الحالة داخل التطبيق فقط.</div></div>';
+  ACCOUNT_PLATFORMS.forEach(function(ap){
+    var a = s.accounts[ap.key];
+    h += '<div class="card"><h3>' + ap.icon + ' ' + ap.name + '</h3>';
+    if (a.connected){
+      h += '<div style="margin-bottom:10px"><span class="badge ok">مربوط' + (a.demo ? ' (تجريبي)' : '') + '</span> <b>' + esc(a.name) + '</b></div>';
+      h += '<div class="row"><button class="btn ghost sm" onclick="copyLink(\'account\',\'' + ap.key + '\')">نسخ الرابط</button>'
+        + '<button class="btn danger sm" onclick="disconnectAccount(\'' + ap.key + '\')">قطع الاتصال</button></div>';
+    } else {
+      h += '<div style="margin-bottom:10px"><span class="badge gray">غير مربوط</span></div>';
+      h += '<button class="btn sm" onclick="toggleLinkHelp(\'' + ap.key + '\')">ربط الحساب</button>';
+      if (uiTmp.linkHelpFor === ap.key){
+        h += '<div class="sugg"><b>كيف يتم الربط الرسمي؟</b><br>عند الضغط على «ربط» في النسخة الرسمية ستنتقل إلى صفحة تسجيل الدخول الرسمية لـ' + ap.name + ' في المتصفح، وبعد عودتك يُؤكَّد اسم الحساب ومعرّفه فيظهر «مربوطًا». إن لم تُكمل يبقى «غير مربوط» مع زر إعادة المحاولة.<br><br>هذا الربط يحتاج تطبيق مطوّر رسميًا لدى المنصة — غير مفعّل في هذه الحزمة بعد.<br><br>'
+          + '<label>اسم الحساب (للمحاكاة التجريبية)</label><input id="simName-' + ap.key + '" placeholder="مثال: @myshop">'
+          + '<button class="btn okb sm" onclick="simConnect(\'' + ap.key + '\')">ربط تجريبي (محاكاة)</button></div>';
+      }
+    }
+    h += '</div>';
+  });
+  return h;
+}
+function toggleLinkHelp(key){ uiTmp.linkHelpFor = uiTmp.linkHelpFor === key ? null : key; render(); }
+function simConnect(key){
+  var inp = $('#simName-' + key);
+  var name = inp && inp.value.trim() ? inp.value.trim() : 'حساب تجريبي';
+  DB.state.accounts[key] = {connected:true, name:name, demo:true};
+  uiTmp.linkHelpFor = null;
+  notify('تم ربط حساب (تجريبي) على ' + key);
+  DB.save(); render(); toast('تم الربط التجريبي ✓');
+}
+function disconnectAccount(key){
+  if (!confirm('قطع اتصال هذا الحساب؟')) return;
+  DB.state.accounts[key] = {connected:false, name:'', demo:false};
+  DB.save(); render(); toast('تم قطع الاتصال');
+}
+
+/* ============================================================
+   المنتجات
+   ============================================================ */
+function vProducts(){
+  var s = DB.state, h = '';
+  h += '<button class="btn block" style="margin-bottom:12px" onclick="go(\'productForm\')">＋ إضافة منتج</button>';
+  if (!s.products.length){
+    h += '<div class="card"><div class="mut" style="font-size:14px;line-height:1.8">لا توجد منتجات بعد. أضف منتجات محلك الحقيقية (الاسم والسعر والوصف) وسيستخدمها المساعد الشخصي في المنشورات والردود — ولن يخترع أي سعر أو معلومة غير مُدخلة.</div></div>';
+    return h;
+  }
+  s.products.forEach(function(p){
+    h += '<div class="card">';
+    if (p.image) h += '<img class="prodimg" src="' + esc(p.image) + '" alt="">';
+    h += '<h3 style="margin-bottom:4px">' + esc(p.name) + '</h3>'
+      + '<div class="row" style="margin-bottom:6px">'
+      + (p.price ? '<span class="badge">💰 ' + esc(p.price) + '</span>' : '')
+      + '<span class="badge gray">الكمية: ' + esc(p.quantity) + '</span>'
+      + (p.available ? '<span class="badge ok">متوفر</span>' : '<span class="badge bad">غير متوفر</span>')
+      + '</div>'
+      + (p.description ? '<div class="pre" style="font-size:14px">' + esc(p.description) + '</div>' : '')
+      + '<div class="row" style="margin-top:10px">'
+      + '<button class="btn sm" onclick="go(\'productForm\',{id:\'' + p.id + '\'})">تعديل</button>'
+      + '<button class="btn ghost sm" onclick="copyLink(\'product\',\'' + p.id + '\')">نسخ الرابط</button>'
+      + '<button class="btn danger sm" onclick="delProduct(\'' + p.id + '\')">حذف</button>'
+      + '</div></div>';
+  });
+  return h;
+}
+function vProductForm(params){
+  var p = null;
+  if (params.id) DB.state.products.forEach(function(x){ if (x.id === params.id) p = x; });
+  uiTmp.productImg = p && p.image && p.image.indexOf('data:') === 0 ? p.image : '';
+  var h = '<div class="card">'
+    + '<label>اسم المنتج *</label><input id="pf-name" value="' + (p ? esc(p.name) : '') + '" placeholder="مثال: حذاء رياضي أبيض">'
+    + '<label>السعر (كما تريد عرضه، مثال: 4500 دج)</label><input id="pf-price" value="' + (p ? esc(p.price) : '') + '" placeholder="4500 دج">'
+    + '<label>الوصف</label><textarea id="pf-desc" rows="3" placeholder="وصف قصير صادق للمنتج">' + (p ? esc(p.description) : '') + '</textarea>'
+    + '<label>رابط صورة (اختياري)</label><input id="pf-imgurl" value="' + (p && p.image && p.image.indexOf('data:') !== 0 ? esc(p.image) : '') + '" placeholder="https://...">'
+    + '<label>أو اختر صورة من الجهاز</label><input id="pf-imgfile" type="file" accept="image/*" onchange="onProductFile(this)">'
+    + '<div id="pf-imgprev">' + (uiTmp.productImg ? '<img class="prodimg" src="' + uiTmp.productImg + '">' : '') + '</div>'
+    + '<label>الكمية المتوفرة</label><input id="pf-qty" type="number" min="0" value="' + (p ? esc(p.quantity) : '0') + '">'
+    + '<div class="perm"><input type="checkbox" id="pf-avail" ' + (!p || p.available ? 'checked' : '') + '><span class="pl">المنتج متوفر للبيع</span></div>'
+    + '<div style="height:12px"></div>'
+    + '<button class="btn block" onclick="saveProduct(' + (p ? '\'' + p.id + '\'' : 'null') + ')">حفظ المنتج</button>'
+    + '</div>';
+  return h;
+}
+function onProductFile(inp){
+  if (!inp.files || !inp.files[0]) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    uiTmp.productImg = reader.result;
+    $('#pf-imgprev').innerHTML = '<img class="prodimg" src="' + uiTmp.productImg + '">';
+  };
+  reader.readAsDataURL(inp.files[0]);
+}
+function saveProduct(id){
+  var name = $('#pf-name').value.trim();
+  if (!name){ toast('أدخل اسم المنتج أولًا'); return; }
+  var url = $('#pf-imgurl').value.trim();
+  var data = {
+    name: name,
+    price: $('#pf-price').value.trim(),
+    description: $('#pf-desc').value.trim(),
+    image: uiTmp.productImg || url || '',
+    quantity: parseInt($('#pf-qty').value, 10) || 0,
+    available: $('#pf-avail').checked
+  };
+  if (REMOTE){
+    var args = {
+      p_client_request_id: id ? null : uuidv4(),
+      p_id: id || null,
+      p_name: data.name, p_price: data.price || null, p_description: data.description || null,
+      p_image_url: data.image || null, p_quantity: data.quantity, p_available: data.available
+    };
+    rpc('api_upsert_product', args).then(function(row){
+      var mapped = mapProduct(row);
+      if (id){
+        DB.state.products = DB.state.products.map(function(p){ return p.id === id ? mapped : p; });
+        toast('تم تحديث المنتج ✓');
+      } else {
+        DB.state.products.unshift(mapped);
+        notify('تمت إضافة منتج: ' + name);
+        toast('تمت إضافة المنتج ✓');
+      }
+      uiTmp.productImg = '';
+      DB.save(); goBack();
+    }).catch(function(e){ toast(e.message || 'تعذّر حفظ المنتج'); });
+    return;
+  }
+  if (id){
+    DB.state.products.forEach(function(p){ if (p.id === id){ p.name = data.name; p.price = data.price; p.description = data.description; p.image = data.image; p.quantity = data.quantity; p.available = data.available; } });
+    toast('تم تحديث المنتج ✓');
+  } else {
+    data.id = uid(); data.requestId = uuidv4(); data.createdAt = nowISO();
+    DB.state.products.unshift(data);
+    notify('تمت إضافة منتج: ' + name);
+    toast('تمت إضافة المنتج ✓');
+  }
+  uiTmp.productImg = '';
+  DB.save(); goBack();
+}
+function delProduct(id){
+  if (!confirm('حذف هذا المنتج نهائيًا؟')) return;
+  if (REMOTE){
+    rpc('api_delete_product', {p_id: id}).then(function(){
+      DB.state.products = DB.state.products.filter(function(p){ return p.id !== id; });
+      DB.save(); render(); toast('تم حذف المنتج');
+    }).catch(function(e){ toast(e.message || 'تعذّر حذف المنتج'); });
+    return;
+  }
+  DB.state.products = DB.state.products.filter(function(p){ return p.id !== id; });
+  DB.save(); render(); toast('تم حذف المنتج');
+}
+
+/* ============================================================
+   الطلبات
+   ============================================================ */
+function statusBadge(st){
+  if (st === 'جديد') return '<span class="badge warn">جديد</span>';
+  if (st === 'قيد التحضير') return '<span class="badge">قيد التحضير</span>';
+  if (st === 'تم التسليم') return '<span class="badge ok">تم التسليم</span>';
+  return '<span class="badge bad">ملغي</span>';
+}
+function vOrders(){
+  var s = DB.state, h = '';
+  h += '<button class="btn block" style="margin-bottom:12px" onclick="go(\'orderForm\')">＋ إضافة طلب يدويًا</button>';
+  if (!s.orders.length){
+    h += '<div class="card"><div class="mut" style="font-size:14px;line-height:1.8">لا توجد طلبات بعد. في النسخة المرتبطة رسميًا تُستخرج الطلبات من المحادثات تلقائيًا عند اكتشاف رغبة شراء؛ ويمكنك دائمًا إضافتها يدويًا هنا.</div></div>';
+    return h;
+  }
+  s.orders.forEach(function(o){
+    var opts = ORDER_STATUSES.map(function(st){ return '<option value="' + st + '"' + (o.status === st ? ' selected' : '') + '>' + st + '</option>'; }).join('');
+    h += '<div class="card"><h3 style="margin-bottom:4px">' + esc(o.customer) + '</h3>'
+      + '<div class="pre" style="font-size:14px">' + esc(o.productName) + ' × ' + esc(o.qty)
+      + (o.phone ? '\n📞 ' + esc(o.phone) : '') + (o.address ? '\n📍 ' + esc(o.address) : '')
+      + (o.platform ? '\n🌐 ' + esc(o.platform) : '') + '</div>'
+      + '<div class="row" style="margin-top:8px">' + statusBadge(o.status) + '<span class="mut">' + fmtDT(o.createdAt) + '</span></div>'
+      + '<label style="margin-top:10px">حالة الطلب</label><select onchange="setOrderStatus(\'' + o.id + '\', this.value)">' + opts + '</select>'
+      + '<div class="row"><button class="btn ghost sm" onclick="copyLink(\'order\',\'' + o.id + '\')">نسخ الرابط</button>'
+      + '<button class="btn danger sm" onclick="delOrder(\'' + o.id + '\')">حذف</button></div></div>';
+  });
+  return h;
+}
+function vOrderForm(){
+  var s = DB.state;
+  var prodOpts = s.products.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
+  var platOpts = PLATFORMS.map(function(pl){ return '<option value="' + pl + '">' + pl + '</option>'; }).join('');
+  var statOpts = ORDER_STATUSES.map(function(st){ return '<option value="' + st + '">' + st + '</option>'; }).join('');
+  return '<div class="card">'
+    + '<label>اسم الزبون *</label><input id="of-customer" placeholder="اسم الزبون">'
+    + '<label>المنتج</label>' + (s.products.length ? '<select id="of-product">' + prodOpts + '</select>' : '<input id="of-product" placeholder="اسم المنتج">')
+    + '<label>الكمية</label><input id="of-qty" type="number" min="1" value="1">'
+    + '<label>رقم الهاتف</label><input id="of-phone" placeholder="05xxxxxxxx">'
+    + '<label>العنوان</label><input id="of-address" placeholder="الولاية / البلدية">'
+    + '<label>المنصة</label><select id="of-platform">' + platOpts + '</select>'
+    + '<label>الحالة</label><select id="of-status">' + statOpts + '</select>'
+    + '<button class="btn block" onclick="saveOrder()">حفظ الطلب</button></div>';
+}
+function findProductById(id){ var r = null; DB.state.products.forEach(function(p){ if (p.id === id) r = p; }); return r; }
+function saveOrder(){
+  var customer = $('#of-customer').value.trim();
+  if (!customer){ toast('أدخل اسم الزبون أولًا'); return; }
+  var prodEl = $('#of-product');
+  var productName = prodEl.value, productId = null;
+  if (prodEl.tagName === 'SELECT'){
+    var pr = findProductById(prodEl.value);
+    if (pr){ productName = pr.name; productId = pr.id; }
+  }
+  var o = {
+    customer: customer,
+    productId: productId,
+    productName: productName,
+    qty: parseInt($('#of-qty').value, 10) || 1,
+    phone: $('#of-phone').value.trim(),
+    address: $('#of-address').value.trim(),
+    platform: $('#of-platform').value,
+    status: $('#of-status').value
+  };
+  if (REMOTE){
+    rpc('api_create_order', {
+      p_client_request_id: uuidv4(), p_customer_name: o.customer,
+      p_product_id: o.productId, p_product_name: o.productName || null,
+      p_quantity: o.qty, p_phone: o.phone || null, p_address: o.address || null,
+      p_platform: o.platform || null, p_status: o.status || null
+    }).then(function(row){
+      DB.state.orders.unshift(mapOrder(row));
+      notify('طلب جديد من ' + customer);
+      DB.save(); toast('تم حفظ الطلب ✓'); goBack();
+    }).catch(function(e){ toast(e.message || 'تعذّر حفظ الطلب'); });
+    return;
+  }
+  o.id = uid(); o.requestId = uuidv4(); o.createdAt = nowISO();
+  DB.state.orders.unshift(o);
+  notify('طلب جديد من ' + customer);
+  DB.save(); toast('تم حفظ الطلب ✓'); goBack();
+}
+function setOrderStatus(id, st){
+  if (REMOTE){
+    rpc('api_update_order_status', {p_id: id, p_status: st}).then(function(){
+      DB.state.orders.forEach(function(o){ if (o.id === id) o.status = st; });
+      DB.save(); render(); toast('تم تحديث حالة الطلب');
+    }).catch(function(e){ toast(e.message || 'تعذّر تحديث الحالة'); render(); });
+    return;
+  }
+  DB.state.orders.forEach(function(o){ if (o.id === id) o.status = st; });
+  DB.save(); render(); toast('تم تحديث حالة الطلب');
+}
+function delOrder(id){
+  if (!confirm('حذف هذا الطلب؟')) return;
+  if (REMOTE){
+    rpc('api_delete_order', {p_id: id}).then(function(){
+      DB.state.orders = DB.state.orders.filter(function(o){ return o.id !== id; });
+      DB.save(); render(); toast('تم حذف الطلب');
+    }).catch(function(e){ toast(e.message || 'تعذّر حذف الطلب'); });
+    return;
+  }
+  DB.state.orders = DB.state.orders.filter(function(o){ return o.id !== id; });
+  DB.save(); render(); toast('تم حذف الطلب');
+}
+
+/* ============================================================
+   الرسائل والتعليقات — اقتراحات ردود من بيانات التطبيق فقط
+   ============================================================ */
+function suggestReply(body){
+  var b = body || '';
+  var ps = DB.state.products;
+  if (b.indexOf('سعر') > -1 || b.indexOf('ثمن') > -1 || b.indexOf('بكم') > -1 || b.indexOf('أسعار') > -1){
+    if (!ps.length) return 'شكرًا لتواصلك معنا 🌹 (ملاحظة للمالك: أضف منتجاتك في التطبيق ليُبنى هذا الرد على أسعارك الحقيقية)';
+    var lines = ps.map(function(p){ return '• ' + p.name + (p.price ? ' — ' + p.price : ''); });
+    return 'شكرًا لتواصلك معنا 🌹\nأسعار منتجاتنا:\n' + lines.join('\n') + '\nللطلب أرسل لنا اسمك ورقم هاتفك وعنوانك.';
+  }
+  if (b.indexOf('متوفر') > -1 || b.indexOf('موجود') > -1){
+    if (!ps.length) return 'شكرًا لتواصلك معنا 🌹 كيف يمكننا مساعدتك؟';
+    var lines2 = ps.map(function(p){ return '• ' + p.name + ': ' + (p.available ? 'متوفر' : 'غير متوفر حاليًا'); });
+    return 'شكرًا لتواصلك معنا 🌹\nحالة التوفر:\n' + lines2.join('\n');
+  }
+  if (b.indexOf('توصيل') > -1){
+    return 'شكرًا لتواصلك معنا 🌹 بخصوص التوصيل: أرسل لنا ولايتك ورقم هاتفك وسنؤكد لك التفاصيل. (مسودة — عدّلها حسب خدمة التوصيل لديك)';
+  }
+  if (b.indexOf('أطلب') > -1 || b.indexOf('اطلب') > -1 || b.indexOf('كيف أطلب') > -1){
+    return 'أهلًا بك 🌹 للطلب أرسل لنا: اسم المنتج، اسمك الكامل، رقم الهاتف، والعنوان، وسنؤكد طلبك مباشرة.';
+  }
+  return 'شكرًا لتواصلك معنا 🌹 كيف يمكننا مساعدتك اليوم؟';
+}
+function findMsg(id){ var r = null; DB.state.messages.forEach(function(m){ if (m.id === id) r = m; }); return r; }
+function findCmt(id){ var r = null; DB.state.comments.forEach(function(c){ if (c.id === id) r = c; }); return r; }
+
+function vMessages(){
+  var s = DB.state, h = '';
+  h += '<div class="card"><div class="mut" style="font-size:13.5px;line-height:1.8">صندوق رسائل موحّد. ' + (REMOTE ? 'الرسائل هنا محفوظة في حسابك على الخادم، وتصل رسائل حساباتك الحقيقية عند إتمام الربط الرسمي للمنصات.' : 'الرسائل الظاهرة الآن <b>بيانات تجريبية</b> للعرض، وتُستبدل برسائل حساباتك الحقيقية عند الربط الرسمي.') + ' الردود المقترحة مسودات مبنية على منتجاتك المُدخلة فقط.</div></div>';
+  if (!s.messages.length) h += '<div class="card"><div class="mut">لا توجد رسائل.</div></div>';
+  s.messages.forEach(function(m){
+    h += '<div class="card"><div class="row" style="margin-bottom:6px"><span class="badge">' + esc(m.platform) + '</span><b>' + esc(m.sender) + '</b>'
+      + (m.demo ? '<span class="badge gray">تجريبي</span>' : '')
+      + (m.unread ? '<span class="badge warn">جديدة</span>' : '')
+      + '<span class="mut" style="margin-inline-start:auto">' + fmtDT(m.ts) + '</span></div>'
+      + '<div class="pre" style="font-size:14.5px">' + esc(m.body) + '</div>'
+      + '<div class="sugg"><div class="mut" style="margin-bottom:4px">💡 ردّ مقترح (مسودة):</div><div class="pre" style="font-size:14px">' + esc(suggestReply(m.body)) + '</div>'
+      + '<div class="row" style="margin-top:8px"><button class="btn sm" onclick="copySuggestion(\'' + m.id + '\')">نسخ الرد</button>'
+      + '<button class="btn ghost sm" onclick="copyLink(\'message\',\'' + m.id + '\')">نسخ الرابط</button>'
+      + (m.unread ? '<button class="btn ghost sm" onclick="markRead(\'' + m.id + '\')">تعليم كمقروءة</button>' : '')
+      + '</div></div></div>';
+  });
+  return h;
+}
+function copySuggestion(id){ var m = findMsg(id); if (m) copyText(suggestReply(m.body)); }
+function markRead(id){
+  var m = findMsg(id); if (!m) return;
+  if (REMOTE){
+    rpc('api_mark_message_read', {p_id: id}).then(function(){
+      m.unread = false; DB.save(); render();
+    }).catch(function(e){ toast(e.message || 'تعذّر تحديث الرسالة'); });
+    return;
+  }
+  m.unread = false; DB.save(); render();
+}
+
+function vComments(){
+  var s = DB.state, h = '';
+  h += '<div class="card"><div class="mut" style="font-size:13.5px;line-height:1.8">تعليقات حساباتك المرتبطة. ' + (REMOTE ? 'التعليقات هنا محفوظة في حسابك على الخادم، وتصل تعليقات حساباتك الحقيقية عند إتمام الربط الرسمي للمنصات.' : 'الظاهرة الآن <b>بيانات تجريبية</b> للعرض.') + ' الردود المقترحة مسودات تراجعها قبل الإرسال.</div></div>';
+  if (!s.comments.length) h += '<div class="card"><div class="mut">لا توجد تعليقات.</div></div>';
+  s.comments.forEach(function(c){
+    h += '<div class="card"><div class="row" style="margin-bottom:6px"><span class="badge">' + esc(c.platform) + '</span><b>' + esc(c.author) + '</b>'
+      + (c.demo ? '<span class="badge gray">تجريبي</span>' : '')
+      + '<span class="mut" style="margin-inline-start:auto">' + fmtDT(c.ts) + '</span></div>'
+      + '<div class="pre" style="font-size:14.5px">' + esc(c.body) + '</div>'
+      + '<div class="mut">على: ' + esc(c.postRef || 'منشور') + '</div>'
+      + '<div class="sugg"><div class="mut" style="margin-bottom:4px">💡 ردّ مقترح (مسودة):</div><div class="pre" style="font-size:14px">' + esc(suggestReply(c.body)) + '</div>'
+      + '<div class="row" style="margin-top:8px"><button class="btn sm" onclick="copyCommentSuggestion(\'' + c.id + '\')">نسخ الرد</button>'
+      + '<button class="btn ghost sm" onclick="copyLink(\'comment\',\'' + c.id + '\')">نسخ الرابط</button>'
+      + '</div></div></div>';
+  });
+  return h;
+}
+function copyCommentSuggestion(id){ var c = findCmt(id); if (c) copyText(suggestReply(c.body)); }
+
+/* ============================================================
+   المنشورات المجدولة
+   ============================================================ */
+function vPosts(){
+  var s = DB.state, h = '';
+  h += '<button class="btn block" style="margin-bottom:12px" onclick="go(\'postForm\')">＋ منشور جديد</button>';
+  if (!s.posts.length){
+    h += '<div class="card"><div class="mut" style="font-size:14px;line-height:1.8">لا توجد منشورات بعد. اطلب من «مساعدي الشخصي» إنشاء منشور من أحد منتجاتك وجدولته في أفضل وقت (20:30)، أو أضف منشورًا يدويًا.</div></div>';
+    return h;
+  }
+  s.posts.forEach(function(p){
+    h += '<div class="card"><div class="row" style="margin-bottom:6px"><span class="badge">' + esc(p.platform) + '</span>'
+      + (p.status === 'مجدول' ? '<span class="badge warn">مجدول' + (p.scheduledAt ? ' — ' + fmtDT(p.scheduledAt) : '') + '</span>' : '<span class="badge ok">منشور</span>')
+      + '<span class="mut" style="margin-inline-start:auto">' + fmtDT(p.createdAt) + '</span></div>'
+      + '<div class="pre" style="font-size:14.5px">' + esc(p.content) + '</div>'
+      + '<div class="row" style="margin-top:10px">'
+      + (p.status === 'مجدول' ? '<button class="btn sm" onclick="publishNow(\'' + p.id + '\')">نشر الآن</button>' : '')
+      + '<button class="btn ghost sm" onclick="copyLink(\'post\',\'' + p.id + '\')">نسخ الرابط</button>'
+      + '<button class="btn danger sm" onclick="delPost(\'' + p.id + '\')">حذف</button>'
+      + '</div></div>';
+  });
+  return h;
+}
+function vPostForm(){
+  var platOpts = PLATFORMS.map(function(pl){ return '<option value="' + pl + '">' + pl + '</option>'; }).join('');
+  return '<div class="card">'
+    + '<label>نص المنشور *</label><textarea id="nf-content" rows="5" placeholder="اكتب نص المنشور"></textarea>'
+    + '<label>المنصة</label><select id="nf-platform">' + platOpts + '</select>'
+    + '<label>وقت الجدولة (اتركه فارغًا للنشر الفوري داخل التطبيق)</label><input id="nf-when" type="datetime-local">'
+    + '<button class="btn block" onclick="savePost()">حفظ المنشور</button>'
+    + '<div class="mut" style="margin-top:8px">ملاحظة: النشر الفعلي على المنصات يتطلب الربط الرسمي للحسابات؛ هنا تُحفظ الحالة داخل التطبيق.</div></div>';
+}
+function savePost(){
+  var content = $('#nf-content').value.trim();
+  if (!content){ toast('اكتب نص المنشور أولًا'); return; }
+  var when = $('#nf-when').value;
+  var p = {
+    content: content,
+    platform: $('#nf-platform').value,
+    scheduledAt: when ? new Date(when).toISOString() : '',
+    status: when ? 'مجدول' : 'منشور'
+  };
+  if (REMOTE){
+    rpc('api_create_post', {
+      p_client_request_id: uuidv4(), p_platform: p.platform, p_content: p.content,
+      p_scheduled_at: p.scheduledAt || null, p_status: p.status
+    }).then(function(row){
+      DB.state.posts.unshift(mapPost(row));
+      notify(when ? 'تمت جدولة منشور' : 'تم إنشاء منشور');
+      DB.save(); toast('تم حفظ المنشور ✓'); goBack();
+    }).catch(function(e){ toast(e.message || 'تعذّر حفظ المنشور'); });
+    return;
+  }
+  p.id = uid(); p.requestId = uuidv4(); p.createdAt = nowISO();
+  DB.state.posts.unshift(p);
+  notify(when ? 'تمت جدولة منشور' : 'تم إنشاء منشور');
+  DB.save(); toast('تم حفظ المنشور ✓'); goBack();
+}
+function publishNow(id){
+  if (REMOTE){
+    rpc('api_set_post_status', {p_id: id, p_status: 'منشور'}).then(function(){
+      DB.state.posts.forEach(function(p){ if (p.id === id){ p.status = 'منشور'; } });
+      notify('تم نشر منشور');
+      DB.save(); render(); toast('تم النشر داخل التطبيق ✓');
+    }).catch(function(e){ toast(e.message || 'تعذّر تحديث المنشور'); });
+    return;
+  }
+  DB.state.posts.forEach(function(p){ if (p.id === id){ p.status = 'منشور'; } });
+  notify('تم نشر منشور');
+  DB.save(); render(); toast('تم النشر داخل التطبيق ✓');
+}
+function delPost(id){
+  if (!confirm('حذف هذا المنشور؟')) return;
+  if (REMOTE){
+    rpc('api_delete_post', {p_id: id}).then(function(){
+      DB.state.posts = DB.state.posts.filter(function(p){ return p.id !== id; });
+      DB.save(); render(); toast('تم حذف المنشور');
+    }).catch(function(e){ toast(e.message || 'تعذّر حذف المنشور'); });
+    return;
+  }
+  DB.state.posts = DB.state.posts.filter(function(p){ return p.id !== id; });
+  DB.save(); render(); toast('تم حذف المنشور');
+}
+
+/* ============================================================
+   التواصل مع المالك
+   ============================================================ */
+function contactEnabled(){ return !REMOTE || !!OWNER_ID; }
+function contactDisabledNote(){
+  return '<div class="sugg" style="margin-top:4px">📭 <b>الإرسال غير مفعّل بعد في هذه النسخة:</b> لم يُضبط حساب المالك المستقبِل للرسائل بعد، لذلك لا يمكن إرسال رسالتك الآن — وبدل إرسال وهمي، ستُفعَّل هذه الخدمة فور ضبط حساب المالك. لطلب كود التفعيل تواصل مع المالك بالطريقة التي حصلت بها على التطبيق.</div>';
+}
+function vContact(){
+  var h = '<div class="card"><h3>📮 تواصل معنا</h3>'
+    + '<div class="mut" style="font-size:13.5px;line-height:1.8;margin-bottom:10px">أرسل رسالتك إلى مالك التطبيق من هنا — لطلب كود التفعيل أو أي استفسار. خصوصيتك محفوظة: لا يظهر لك أي رقم هاتف أو بريد للمالك، ورسالتك تصله داخل التطبيق فقط.</div>';
+  if (!contactEnabled()){
+    h += contactDisabledNote() + '</div>';
+    return h;
+  }
+  h += '<label>اسم المحل (اختياري)</label><input id="cf-shop" placeholder="اسم محلك أو صفحتك">'
+    + '<label>رسالتك *</label><textarea id="cf-body" rows="4" placeholder="اكتب رسالتك للمالك"></textarea>'
+    + '<button class="btn block" onclick="sendContact(\'cf-shop\',\'cf-body\')">إرسال الرسالة</button></div>';
+  return h;
+}
+function sendContact(shopId, bodyId){
+  var body = document.getElementById(bodyId).value.trim();
+  if (!body){ toast('اكتب رسالتك أولًا'); return; }
+  var shop = document.getElementById(shopId).value.trim();
+  if (REMOTE){
+    if (!OWNER_ID){ toast('الإرسال غير مفعّل بعد في هذه النسخة'); return; }
+    rpc('api_send_contact_message', {p_owner_id: OWNER_ID, p_shop_name: shop || null, p_body: body}).then(function(){
+      document.getElementById(bodyId).value = '';
+      toast('تم إرسال رسالتك إلى المالك ✓');
+      render();
+    }).catch(function(e){ toast(e.message || 'تعذّر إرسال الرسالة'); });
+    return;
+  }
+  DB.state.contact.unshift({id:uid(), shop:shop, body:body, ts:nowISO(), read:false});
+  notify('وصلت رسالة تواصل جديدة إلى المالك');
+  DB.save();
+  document.getElementById(bodyId).value = '';
+  toast('تم إرسال رسالتك إلى المالك ✓');
+  render();
+}
+
+/* ============================================================
+   الإعدادات
+   ============================================================ */
+function permLabel(k){
+  return {schedule:'الجدولة', publish:'النشر', 'delete':'الحذف', reply:'الردود'}[k] || k;
+}
+function vSettings(){
+  var s = DB.state, m = s.meta, ti = trialInfo(), h = '';
+  if (REMOTE && AUTH.session){
+    h += '<div class="card"><h3>حسابي</h3>'
+      + '<div style="margin-bottom:10px">مسجّل الدخول بـ: <b>' + esc(AUTH.session.user ? AUTH.session.user.email : '') + '</b></div>'
+      + '<div class="mut" style="line-height:1.8;margin-bottom:10px">بياناتك محفوظة في حسابك على الخادم ولا يراها أي مستخدم آخر.</div>'
+      + '<button class="btn danger block" onclick="doLogout()">تسجيل الخروج</button></div>';
+  }
+  h += '<div class="card"><h3>وضع المساعد</h3>'
+    + '<div class="seg"><button class="' + (m.mode === 'manual' ? 'on' : '') + '" onclick="setMode(\'manual\')">✋ يدوي</button>'
+    + '<button class="' + (m.mode === 'auto' ? 'on' : '') + '" onclick="setMode(\'auto\')">⚙️ تلقائي</button></div>'
+    + '<div class="mut" style="margin-top:10px;line-height:1.8">الوضع اليدوي: لا ينفّذ المساعد أي إجراء تلقائيًا — يجهّز ويقترح فقط، وكل نشر أو حذف يحتاج ضغطة تأكيد منك.<br>الوضع التلقائي: ينفّذ المساعد فقط الصلاحيات المفعّلة أدناه.</div>'
+    + '<div style="margin-top:8px">'
+    + ['schedule', 'publish', 'delete', 'reply'].map(function(k){
+        return '<div class="perm"><input type="checkbox" id="perm-' + k + '" ' + (m.perms[k] ? 'checked' : '') + ' onchange="setPerm(\'' + k + '\', this.checked)"><span class="pl">تنفيذ «' + permLabel(k) + '» تلقائيًا في الوضع التلقائي</span></div>';
+      }).join('')
+    + '</div></div>';
+  h += '<div class="card"><h3>التجربة والاشتراك</h3>';
+  if (m.status === 'active'){
+    h += '<div>✅ حسابك مفعّل بالكامل.</div>';
+  } else {
+    h += '<div style="margin-bottom:10px">الحالة: فترة تجريبية — متبقّي <b>' + Math.max(ti.remaining, 0) + ' أيام</b>.</div>'
+      + '<label>كود التفعيل</label><input id="set-code" placeholder="SBA-XXXX-XXXX" style="text-transform:uppercase">'
+      + '<button class="btn block" onclick="applyCodeFrom(\'set-code\')">تفعيل</button>';
+  }
+  h += '</div>';
+  h += '<div class="card"><h3>👑 المالك — أكواد التفعيل</h3>'
+    + '<div class="mut" style="line-height:1.8;margin-bottom:10px">هذا القسم خاص بمالك التطبيق: ولّد أكواد تفعيل وامنحها للمشتركين. الكود يُستخدم مرة واحدة.</div>'
+    + '<button class="btn block" onclick="genCodeUI()">توليد كود تفعيل جديد</button>'
+    + '<div style="margin-top:10px">';
+  if (REMOTE){
+    h += '<div class="mut" style="line-height:1.8">في الوضع المرتبط بالخادم تُحفظ الأكواد مجزّأة (SHA-256) ولا يمكن عرض قائمة بها. توليد الأكواد من داخل التطبيق محمي بصلاحية المالك على الخادم (service_role)؛ إن لم تكن مالك الخادم ستظهر رسالة رفض عند المحاولة.</div>';
+    s.codes.forEach(function(c){
+      h += '<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line)"><b style="letter-spacing:.5px">' + esc(c.code) + '</b>'
+        + '<span class="badge ok">جديد — انسخه الآن</span>'
+        + '<button class="btn ghost sm" style="margin-inline-start:auto" onclick="copyText(\'' + c.code + '\')">نسخ الكود</button></div>';
+    });
+  } else {
+    if (!s.codes.length) h += '<div class="mut">لا توجد أكواد بعد.</div>';
+    s.codes.forEach(function(c){
+      h += '<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line)"><b style="letter-spacing:.5px">' + esc(c.code) + '</b>'
+        + (c.used ? '<span class="badge gray">مستخدَم</span>' : '<span class="badge ok">غير مستخدم</span>')
+        + '<button class="btn ghost sm" style="margin-inline-start:auto" onclick="copyText(\'' + c.code + '\')">نسخ الكود</button></div>';
+    });
+  }
+  h += '</div></div>';
+  h += '<div class="card"><h3>📥 صندوق رسائل المالك</h3>';
+  if (!s.contact.length) h += '<div class="mut">لا توجد رسائل واردة.</div>';
+  s.contact.forEach(function(cm){
+    h += '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="pre" style="font-size:14.5px">' + esc(cm.body) + '</div>'
+      + '<div class="mut">' + (cm.shop ? 'المحل: ' + esc(cm.shop) + ' — ' : '') + fmtDT(cm.ts) + '</div></div>';
+  });
+  h += '</div>';
+  h += '<div class="card"><h3>الربط بالخادم (Supabase / Gemini)</h3>'
+    + '<div class="mut" style="line-height:1.9">Supabase: ' + (REMOTE ? '<b style="color:var(--ok)">مربوط — بياناتك تُحفظ في حسابك على الخادم عبر دوال آمنة، والجداول مغلقة بأي وصول مباشر</b>' : 'غير مربوط بعد (يعمل التطبيق محليًا بـ localStorage)') + '<br>'
+    + 'رسائل التواصل إلى المالك: ' + (REMOTE ? (OWNER_ID ? '<b style="color:var(--ok)">مفعّلة</b>' : '<b style="color:var(--warn)">غير مفعّلة بعد (لم يُضبط حساب المالك في config.js)</b>') : 'تعمل محليًا داخل هذا الجهاز') + '<br>'
+    + 'وسيط Gemini: ' + (cfgReady('GEMINI_PROXY_URL') ? '<b style="color:var(--ok)">الرابط موجود في config.js</b>' : 'غير مربوط بعد (المساعد يعمل بقواعد محلية)') + '<br>'
+    + 'خطوات الربط الكاملة في ملف README-DEPLOY.md المرافق للحزمة.</div></div>';
+  if (REMOTE){
+    h += '<div class="card"><h3>إدارة البيانات</h3>'
+      + '<div class="mut" style="line-height:1.8;margin-bottom:10px">بياناتك الأساسية (المنتجات والطلبات والمنشورات) محفوظة على الخادم في حسابك ولا تُحذف من هنا. حذف بيانات العرض المحلية على هذا الجهاز فقط يتم بتسجيل الخروج، وستعود بياناتك كاملة عند الدخول من جديد.</div>'
+      + '<button class="btn danger block" onclick="doLogout()">تسجيل الخروج ومسح العرض المحلي</button></div>';
+  } else {
+    h += '<div class="card"><h3>إدارة البيانات</h3>'
+      + '<div class="mut" style="line-height:1.8;margin-bottom:10px">حذف كل بيانات التطبيق المحلية (المنتجات والطلبات والمنشورات والإعدادات) والبدء من جديد. لا يمكن التراجع.</div>'
+      + '<button class="btn danger block" onclick="wipeData()">حذف كل البيانات</button></div>';
+  }
+  return h;
+}
+function doLogout(){
+  if (!confirm('تسجيل الخروج من حسابك؟')) return;
+  authLogoutRemote().then(function(){
+    AUTH.clear();
+    DB.remoteReady = false;
+    try { localStorage.removeItem(LS_KEY); } catch(e){}
+    DB.state = seedState();
+    resetNavSilent();
+    renderAuth('login', 'تم تسجيل الخروج. أراك قريبًا 👋');
+  });
+}
+function resetNavSilent(){ navStack = [{screen:'home', params:{}}]; }
+function setMode(mode){
+  DB.state.meta.mode = mode;
+  DB.save(); render();
+  toast(mode === 'auto' ? 'تم التبديل إلى الوضع التلقائي' : 'تم التبديل إلى الوضع اليدوي');
+}
+function setPerm(k, v){ DB.state.meta.perms[k] = !!v; DB.save(); toast('تم تحديث الصلاحيات'); }
+function genCodeUI(){
+  if (REMOTE){
+    // api_generate_activation_code مقيّدة بـ service_role على الخادم:
+    // تنجح فقط من بيئة المالك، وتُرفض للمستخدمين العاديين.
+    rpc('api_generate_activation_code', {}).then(function(code){
+      if (typeof code !== 'string' || !code){ toast('تعذّر توليد الكود من الخادم'); return; }
+      DB.state.codes.unshift({code:code, used:false, createdAt:nowISO()});
+      DB.save(); render(); toast('تم توليد كود جديد ✓ — انسخه الآن');
+    }).catch(function(){ toast('توليد الأكواد مقيّد لمالك الخادم (service_role) ولا يتم من حساب عادي'); });
+    return;
+  }
+  var code = genCodeString();
+  DB.state.codes.unshift({code:code, used:false, createdAt:nowISO()});
+  DB.save(); render(); toast('تم توليد كود جديد ✓');
+}
+function applyCodeFrom(inputId){
+  var v = document.getElementById(inputId).value;
+  redeemCodeAsync(v, function(ok){
+    if (ok){ toast('تم التفعيل بنجاح ✓'); resetNav(); }
+    else { toast('الكود غير صحيح أو مستخدم من قبل'); }
+  });
+}
+function wipeData(){
+  if (!confirm('حذف كل البيانات نهائيًا؟')) return;
+  if (!confirm('تأكيد أخير: سيتم حذف كل شيء والبدء من جديد.')) return;
+  DB.reset(); resetNav(); toast('تم حذف كل البيانات');
+}
+
+/* ============================================================
+   المساعد الشخصي 🤖 — محادثة بقواعد فوق بيانات التطبيق
+   ============================================================ */
+function scrollChat(){ var b = $('#chatBox'); if (b) b.scrollTop = b.scrollHeight; }
+function pushChat(e){ e.id = e.id || uid(); DB.state.chat.push(e); }
+function botSay(text){ pushChat({role:'bot', kind:'text', text:text}); }
+
+function detectPlatform(t){
+  if (t.indexOf('تيك') > -1) return 'تيك توك';
+  if (t.indexOf('انست') > -1 || t.indexOf('إنست') > -1) return 'إنستغرام';
+  if (t.indexOf('يوتيوب') > -1) return 'يوتيوب';
+  return 'فيسبوك';
+}
+function findProductFor(text){
+  var ps = DB.state.products, i;
+  for (i = 0; i < ps.length; i++){ if (ps[i].name && text.indexOf(ps[i].name) > -1) return {p: ps[i]}; }
+  if (ps.length === 1) return {p: ps[0]};
+  if (ps.length === 0) return {err: 'none'};
+  return {err: 'many'};
+}
+function productErrMsg(err){
+  if (err === 'none') return 'لا توجد منتجات بعد. أضف منتجك الحقيقي أولًا من قسم «المنتجات»، وسأجهّز المحتوى من بياناته فقط.';
+  return 'لديك عدة منتجات — حدّد اسم المنتج في طلبك. منتجاتك: ' + DB.state.products.map(function(p){ return p.name; }).join('، ');
+}
+function hashtagsFor(p, platform){
+  var tags = [];
+  (p.name || '').split(/\s+/).forEach(function(w){
+    var t = w.replace(/[^\p{L}\p{N}_]/gu, '');
+    if (t) tags.push('#' + t);
+  });
+  tags.push('#تسوق', '#عروض', '#منتجات');
+  if (platform === 'تيك توك') tags.push('#تيك_توك');
+  if (platform === 'إنستغرام') tags.push('#انستغرام');
+  return tags.join(' ');
+}
+function makePostText(p, platform){
+  var lines = [];
+  lines.push('✨ ' + p.name);
+  if (p.description) lines.push(p.description);
+  if (p.price) lines.push('💰 السعر: ' + p.price);
+  lines.push('📦 ' + (p.available ? 'متوفر الآن' : 'غير متوفر حاليًا') + (p.quantity ? ' — الكمية المتوفرة: ' + p.quantity : ''));
+  lines.push('📩 للطلب راسلنا عبر رسائل الصفحة');
+  lines.push(hashtagsFor(p, platform));
+  return lines.join('\n');
+}
+function makeVideoIdea(p){
+  return '🎬 فكرة فيديو قصير (15–30 ثانية) لمنتج «' + p.name + '»:\n'
+    + '1) لقطة قريبة للمنتج مع سؤال لافت على الشاشة.\n'
+    + '2) اعرض أهم فائدة من وصف المنتج كما كتبته: ' + (p.description ? '«' + p.description + '»' : '(أضف وصفًا للمنتج لتظهر فائدته هنا)') + '\n'
+    + '3) اختم بدعوة واضحة: «اطلبه الآن عبر رسائل الصفحة».\n'
+    + '🕒 أفضل وقت للنشر: 20:30.';
+}
+function summaryText(){
+  var s = DB.state, ti = trialInfo();
+  return '📋 ملخص اليوم:\n'
+    + '• المنتجات: ' + s.products.length + '\n'
+    + '• طلبات جديدة: ' + s.orders.filter(function(o){ return o.status === 'جديد'; }).length + ' من أصل ' + s.orders.length + '\n'
+    + '• رسائل غير مقروءة: ' + s.messages.filter(function(m){ return m.unread; }).length + '\n'
+    + '• منشورات مجدولة: ' + s.posts.filter(function(p){ return p.status === 'مجدول'; }).length + '\n'
+    + '• الحسابات المربوطة: ' + ACCOUNT_PLATFORMS.filter(function(ap){ return s.accounts[ap.key].connected; }).length + ' من 3\n'
+    + '• التجربة: ' + (s.meta.status === 'active' ? 'الحساب مفعّل' : 'متبقّي ' + Math.max(ti.remaining, 0) + ' أيام');
+}
+function newOrdersText(){
+  var list = DB.state.orders.filter(function(o){ return o.status === 'جديد'; });
+  if (!list.length) return 'لا توجد طلبات جديدة حاليًا.';
+  var out = '🛒 الطلبات الجديدة (' + list.length + '):';
+  list.forEach(function(o, i){ out += '\n' + (i + 1) + ') ' + o.customer + ' — ' + o.productName + ' × ' + o.qty + (o.phone ? ' — ' + o.phone : ''); });
+  return out;
+}
+function nextBestTimeISO(){
+  var d = new Date(); d.setHours(20, 30, 0, 0);
+  if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+  return d.toISOString();
+}
+function executeProposal(ptype, text, meta, done){
+  meta = meta || {};
+  done = done || function(){};
+  if (REMOTE){
+    if (ptype === 'publish_post' || ptype === 'schedule_post'){
+      rpc('api_create_post', {
+        p_client_request_id: uuidv4(), p_platform: meta.platform || 'فيسبوك', p_content: text,
+        p_scheduled_at: ptype === 'schedule_post' ? (meta.when || nextBestTimeISO()) : null,
+        p_status: ptype === 'schedule_post' ? 'مجدول' : 'منشور'
+      }).then(function(row){
+        DB.state.posts.unshift(mapPost(row));
+        notify(ptype === 'schedule_post' ? 'جدول المساعد منشورًا جديدًا' : 'نشر المساعد منشورًا جديدًا');
+        DB.save(); done(true);
+      }).catch(function(){ toast('تعذّر تنفيذ الإجراء على الخادم'); done(false); });
+    } else if (ptype === 'delete_post'){
+      rpc('api_delete_post', {p_id: meta.postId}).then(function(){
+        DB.state.posts = DB.state.posts.filter(function(p){ return p.id !== meta.postId; });
+        notify('حذف المساعد منشورًا');
+        DB.save(); done(true);
+      }).catch(function(){ toast('تعذّر تنفيذ الإجراء على الخادم'); done(false); });
+    } else { done(false); }
+    return;
+  }
+  if (ptype === 'publish_post'){
+    DB.state.posts.unshift({id:uid(), requestId:uuidv4(), content:text, platform:meta.platform || 'فيسبوك', status:'منشور', scheduledAt:'', createdAt:nowISO()});
+    notify('نشر المساعد منشورًا جديدًا');
+  } else if (ptype === 'schedule_post'){
+    DB.state.posts.unshift({id:uid(), requestId:uuidv4(), content:text, platform:meta.platform || 'فيسبوك', status:'مجدول', scheduledAt:meta.when || nextBestTimeISO(), createdAt:nowISO()});
+    notify('جدول المساعد منشورًا جديدًا');
+  } else if (ptype === 'delete_post'){
+    DB.state.posts = DB.state.posts.filter(function(p){ return p.id !== meta.postId; });
+    notify('حذف المساعد منشورًا');
+  }
+  DB.save();
+  done(true);
+}
+function propose(ptype, text, meta){
+  var permMap = {publish_post:'publish', schedule_post:'schedule', delete_post:'delete'};
+  var perm = permMap[ptype];
+  if (DB.state.meta.mode === 'auto' && DB.state.meta.perms[perm]){
+    executeProposal(ptype, text, meta, function(ok){
+      if (ok) botSay('✅ تم التنفيذ تلقائيًا (الوضع التلقائي — صلاحية «' + permLabel(perm) + '» مفعّلة).');
+      DB.save(); render();
+    });
+  } else {
+    botSay('جهّزت الإجراء التالي وهو بانتظار موافقتك:');
+    pushChat({role:'bot', kind:'proposal', ptype:ptype, text:text, meta:meta || {}, status:'pending'});
+  }
+}
+function resolveProposal(id, act){
+  var e = null;
+  DB.state.chat.forEach(function(c){ if (c.id === id) e = c; });
+  if (!e) return;
+  if (act === 'confirm'){
+    executeProposal(e.ptype, e.text, e.meta, function(ok){
+      if (ok){ e.status = 'confirmed'; botSay('✅ تم التنفيذ بنجاح.'); }
+      else { botSay('تعذّر تنفيذ الإجراء — بقيت البطاقة بانتظار المحاولة من جديد.'); }
+      DB.save(); render();
+    });
+    return;
+  }
+  else if (act === 'cancel'){ e.status = 'cancelled'; botSay('تم الإلغاء — لم يُنفَّذ شيء.'); }
+  else if (act === 'edit'){ e.status = 'editing'; }
+  DB.save(); render();
+}
+function saveProposalEdit(id){
+  var ta = document.getElementById('propEdit-' + id);
+  var e = null;
+  DB.state.chat.forEach(function(c){ if (c.id === id) e = c; });
+  if (ta && e){ e.text = ta.value; e.status = 'pending'; DB.save(); render(); toast('تم حفظ التعديل — أكّد التنفيذ الآن'); }
+}
+function proposalTitle(ptype){
+  return {publish_post:'📣 نشر منشور', schedule_post:'🗓️ جدولة منشور', delete_post:'🗑️ حذف منشور'}[ptype] || 'إجراء';
+}
+function assistantHandle(text){
+  pushChat({role:'user', kind:'text', text:text});
+  var t = text, platform = detectPlatform(t), r;
+  if (t.indexOf('احذف') > -1 || t.indexOf('حذف') > -1){
+    var post = DB.state.posts[0];
+    if (!post) botSay('لا توجد منشورات لحذفها حاليًا.');
+    else propose('delete_post', post.content, {postId: post.id, platform: post.platform});
+  } else if (t.indexOf('جدول') > -1){
+    r = findProductFor(t);
+    if (r.err) botSay(productErrMsg(r.err));
+    else {
+      var when = nextBestTimeISO();
+      botSay('🕒 أفضل وقت مقترح للنشر: 20:30 — الموعد المختار: ' + fmtDT(when));
+      propose('schedule_post', makePostText(r.p, platform), {platform:platform, when:when, productId:r.p.id});
+    }
+  } else if (t.indexOf('منشور') > -1 || t.indexOf('انشر') > -1 || t.indexOf('أنشئ') > -1 || t.indexOf('اكتب') > -1){
+    r = findProductFor(t);
+    if (r.err) botSay(productErrMsg(r.err));
+    else propose('publish_post', makePostText(r.p, platform), {platform:platform, productId:r.p.id});
+  } else if (t.indexOf('فيديو') > -1){
+    r = findProductFor(t);
+    if (r.err) botSay(productErrMsg(r.err));
+    else botSay(makeVideoIdea(r.p));
+  } else if (t.indexOf('وقت') > -1){
+    botSay('🕒 أفضل وقت مقترح للنشر: 20:30 — جمهورك يكون أكثر نشاطًا في المساء. اطلب «جدول منشورًا لمنتج …» وسأجهّزه لهذا الوقت.');
+  } else if (t.indexOf('ملخص') > -1 || t.indexOf('اليوم') > -1){
+    botSay(summaryText());
+  } else if (t.indexOf('طلبات') > -1){
+    botSay(newOrdersText());
+  } else if (t.indexOf('رسائل') > -1 || t.indexOf('رد') > -1){
+    var un = null;
+    DB.state.messages.forEach(function(m){ if (m.unread && !un) un = m; });
+    if (!un) botSay('لا توجد رسائل غير مقروءة الآن.');
+    else botSay('آخر رسالة غير مقروءة من ' + un.sender + ' (' + un.platform + '):\n«' + un.body + '»\n\n💡 ردّ مقترح (مسودة):\n' + suggestReply(un.body));
+  } else {
+    botSay('أستطيع مساعدتك في:\n• «أنشئ منشورًا لمنتج …» — منشور من بيانات منتجك الحقيقية\n• «جدول منشورًا لمنتج …» — جدولة في أفضل وقت 20:30\n• «فكرة فيديو لمنتج …»\n• «ما أفضل وقت للنشر؟»\n• «ملخص اليوم»\n• «الطلبات الجديدة»\n• «احذف آخر منشور»\nأستخدم فقط ما تدخله في التطبيق — لا أخترع أسعارًا أو معلومات.');
+  }
+  DB.save(); render();
+}
+function sendChat(){
+  var inp = $('#chatInput');
+  var v = inp.value.trim();
+  if (!v) return;
+  inp.value = '';
+  assistantHandle(v);
+}
+function chipSend(text){ assistantHandle(text); }
+
+function vAssistant(){
+  var m = DB.state.meta, h = '';
+  h += '<div class="card"><div class="row" style="justify-content:space-between"><b>وضع التنفيذ</b><span class="badge ' + (m.mode === 'auto' ? 'warn' : 'ok') + '">' + (m.mode === 'auto' ? '⚙️ تلقائي' : '✋ يدوي') + '</span></div>'
+    + '<div class="seg" style="margin-top:10px"><button class="' + (m.mode === 'manual' ? 'on' : '') + '" onclick="setMode(\'manual\')">✋ يدوي</button>'
+    + '<button class="' + (m.mode === 'auto' ? 'on' : '') + '" onclick="setMode(\'auto\')">⚙️ تلقائي</button></div>'
+    + '<div class="mut" style="margin-top:8px;line-height:1.8">'
+    + (m.mode === 'manual' ? 'الوضع اليدوي: أجهّز وأقترح فقط، وكل نشر أو حذف يحتاج تأكيدك ببطاقة موافقة.'
+       : 'الوضع التلقائي: أنفّذ فقط الصلاحيات المفعّلة في الإعدادات (' + ['schedule','publish','delete','reply'].filter(function(k){ return m.perms[k]; }).map(permLabel).join('، ') + (['schedule','publish','delete','reply'].some(function(k){ return m.perms[k]; }) ? '' : 'لا توجد صلاحيات مفعّلة — سأطلب موافقتك دائمًا') + ').')
+    + '</div></div>';
+  h += '<div class="chat" id="chatBox">';
+  DB.state.chat.forEach(function(c){
+    if (c.kind === 'proposal'){
+      h += '<div class="msg bot proposal' + (c.status !== 'pending' && c.status !== 'editing' ? ' done' : '') + '"><b>' + proposalTitle(c.ptype) + '</b>'
+        + (c.meta && c.meta.when ? '<div class="mut">الموعد: ' + fmtDT(c.meta.when) + '</div>' : '')
+        + (c.meta && c.meta.platform ? '<div class="mut">المنصة: ' + esc(c.meta.platform) + '</div>' : '');
+      if (c.status === 'editing'){
+        h += '<textarea id="propEdit-' + c.id + '" rows="6">' + esc(c.text) + '</textarea>'
+          + '<div class="row"><button class="btn sm" onclick="saveProposalEdit(\'' + c.id + '\')">حفظ التعديل</button>'
+          + '<button class="btn ghost sm" onclick="resolveProposal(\'' + c.id + '\',\'cancel\')">إلغاء</button></div>';
+      } else {
+        h += '<div class="pre" style="margin-top:6px">' + esc(c.text) + '</div>';
+        if (c.status === 'pending'){
+          h += '<div class="row" style="margin-top:10px"><button class="btn okb sm" onclick="resolveProposal(\'' + c.id + '\',\'confirm\')">✔ تأكيد التنفيذ</button>'
+            + '<button class="btn ghost sm" onclick="resolveProposal(\'' + c.id + '\',\'edit\')">✏️ تعديل</button>'
+            + '<button class="btn danger sm" onclick="resolveProposal(\'' + c.id + '\',\'cancel\')">إلغاء</button></div>'
+            + '<div class="mut" style="margin-top:6px">النشر والحذف الفعليان على المنصات يتطلبان الربط الرسمي؛ هنا يُنفَّذ الإجراء داخل التطبيق.</div>';
+        } else if (c.status === 'confirmed'){
+          h += '<div style="margin-top:8px"><span class="badge ok">تم التنفيذ ✓</span></div>';
+        } else if (c.status === 'cancelled'){
+          h += '<div style="margin-top:8px"><span class="badge gray">أُلغي</span></div>';
+        }
+      }
+      h += '</div>';
+    } else {
+      h += '<div class="msg ' + (c.role === 'user' ? 'user' : 'bot') + '">' + esc(c.text) + '</div>';
+    }
+  });
+  h += '</div>';
+  h += '<div class="chips">'
+    + '<button class="chip" onclick="chipSend(\'أنشئ منشورًا لمنتج\')">📝 أنشئ منشورًا</button>'
+    + '<button class="chip" onclick="chipSend(\'جدول منشورًا لمنتج\')">🗓️ جدول منشورًا</button>'
+    + '<button class="chip" onclick="chipSend(\'فكرة فيديو لمنتج\')">🎬 فكرة فيديو</button>'
+    + '<button class="chip" onclick="chipSend(\'ما أفضل وقت للنشر؟\')">🕒 أفضل وقت</button>'
+    + '<button class="chip" onclick="chipSend(\'ملخص اليوم\')">📋 ملخص اليوم</button>'
+    + '<button class="chip" onclick="chipSend(\'الطلبات الجديدة\')">🛒 الطلبات الجديدة</button>'
+    + '</div>';
+  h += '<div class="row" style="align-items:stretch"><input id="chatInput" placeholder="اكتب أمرك… مثال: ديرلي منشور جديد على هذا المنتج" style="flex:1;margin:0" onkeydown="if(event.key===\'Enter\')sendChat()">'
+    + '<button class="btn" onclick="sendChat()">إرسال</button></div>';
+  return h;
+}
+
+/* ============================================================
+   شاشات الدخول وإنشاء الحساب (الوضع البعيد فقط)
+   ============================================================ */
+var authMode = 'login';       // login | signup
+var authNotice = '';
+function renderLoading(){
+  $('#app').style.display = 'none';
+  $('#lockRoot').innerHTML = '<div class="lockwrap"><div class="lockicon">⏳</div>'
+    + '<p style="text-align:center;line-height:1.9;color:var(--mut)">جارٍ تحميل بيانات حسابك من الخادم…</p></div>';
+}
+function renderAuth(mode, notice){
+  if (mode) authMode = mode;
+  if (notice != null) authNotice = notice;
+  $('#app').style.display = 'none';
+  var isLogin = authMode === 'login';
+  $('#lockRoot').innerHTML = '<div class="lockwrap">'
+    + '<div class="lockicon">📱</div>'
+    + '<h2 style="text-align:center;margin:10px 0 6px">' + esc(CFG.APP_NAME || 'إدارة حسابات التواصل الاجتماعي') + '</h2>'
+    + '<p style="text-align:center;line-height:1.9;color:var(--mut)">' + (isLogin ? 'سجّل الدخول بحسابك لمتابعة عملك — بياناتك محفوظة على الخادم ولا يراها غيرك.' : 'أنشئ حسابك لبدء تجربتك المجانية (3 أيام). بياناتك معزولة تمامًا عن بقية المستخدمين.') + '</p>'
+    + (authNotice ? '<div class="card" style="border-color:#bbf7d0;background:#f0fdf4">' + esc(authNotice) + '</div>' : '')
+    + '<div class="card">'
+    + '<div class="seg" style="margin-bottom:14px"><button class="' + (isLogin ? 'on' : '') + '" onclick="setAuthMode(\'login\')">تسجيل الدخول</button>'
+    + '<button class="' + (!isLogin ? 'on' : '') + '" onclick="setAuthMode(\'signup\')">إنشاء حساب</button></div>'
+    + '<label>البريد الإلكتروني</label><input id="au-email" type="email" autocomplete="email" placeholder="example@mail.com">'
+    + '<label>كلمة المرور</label><input id="au-pass" type="password" autocomplete="' + (isLogin ? 'current-password' : 'new-password') + '" placeholder="••••••••" onkeydown="if(event.key===\'Enter\')doAuthSubmit()">'
+    + '<div class="err" id="au-err"></div>'
+    + '<button class="btn block" id="au-btn" onclick="doAuthSubmit()">' + (isLogin ? 'دخول' : 'إنشاء الحساب وبدء التجربة') + '</button>'
+    + '<div class="mut" style="margin-top:10px;line-height:1.8">' + (isLogin ? 'ليس لديك حساب؟ اختر «إنشاء حساب» من الأعلى.' : 'بإنشاء الحساب تبدأ تجربتك المجانية فورًا، وقد يصلك رابط تأكيد على بريدك قبل أول دخول.') + '</div>'
+    + '</div></div>';
+}
+function setAuthMode(mode){
+  var em = $('#au-email');
+  var keep = em ? em.value : '';
+  renderAuth(mode, '');
+  var em2 = $('#au-email');
+  if (em2 && keep) em2.value = keep;
+}
+function doAuthSubmit(){
+  var email = $('#au-email').value.trim();
+  var pass = $('#au-pass').value;
+  var err = $('#au-err'), btn = $('#au-btn');
+  if (!email || email.indexOf('@') < 1){ err.textContent = 'أدخل بريدًا إلكترونيًا صحيحًا.'; return; }
+  if (!pass || pass.length < 6){ err.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.'; return; }
+  err.textContent = '';
+  btn.disabled = true; btn.textContent = 'جارٍ التنفيذ…';
+  var p = authMode === 'login' ? authSignIn(email, pass) : authSignUp(email, pass);
+  p.then(function(r){
+    if (r.session){ bootRemote(); return; }
+    // التسجيل تم بلا جلسة: تأكيد البريد مفعّل
+    renderAuth('login', 'تم إنشاء حسابك بنجاح ✅ — تحقق من بريدك لتأكيد الحساب عبر الرابط الذي وصلك، ثم سجّل الدخول من هنا.');
+  }).catch(function(e){
+    btn.disabled = false;
+    btn.textContent = authMode === 'login' ? 'دخول' : 'إنشاء الحساب وبدء التجربة';
+    err.textContent = e.message || 'حدث خطأ. حاول مجددًا.';
+  });
+}
+/* إقلاع الوضع البعيد: جلسة صالحة ← جلب الملف والبيانات ← عرض التطبيق */
+function bootRemote(){
+  renderLoading();
+  ensureFreshToken().then(function(){
+    if (DB.state.ownerUid !== AUTH.session.user.id){
+      var keepMode = DB.state.meta.mode, keepPerms = DB.state.meta.perms;
+      DB.state = seedState();
+      DB.state.meta.mode = keepMode; DB.state.meta.perms = keepPerms;
+      DB.state.ownerUid = AUTH.session.user.id;
+      DB.save();
+    }
+    return refreshRemote();
+  }).then(function(){
+    resetNavSilent();
+    render();
+  }).catch(function(){
+    AUTH.clear();
+    DB.remoteReady = false;
+    renderAuth('login', 'انتهت الجلسة أو تعذّر الاتصال بالخادم — سجّل الدخول من جديد.');
+  });
+}
+
+/* ============================================================
+   شاشة القفل (انتهاء التجربة)
+   ============================================================ */
+function renderLock(){
+  var root = $('#lockRoot');
+  root.innerHTML = '<div class="lockwrap">'
+    + '<div class="lockicon">🔒</div>'
+    + '<h2 style="text-align:center;margin:10px 0 6px">انتهت فترتك التجريبية</h2>'
+    + '<p style="text-align:center;line-height:1.9;color:var(--mut)">انتهت أيام التجربة المجانية (3 أيام). كل بياناتك محفوظة ولن تُحذف. أدخل كود التفعيل الذي تحصل عليه من مالك التطبيق لفتح التطبيق كاملًا.</p>'
+    + '<div class="card"><label>كود التفعيل</label>'
+    + '<input id="lock-code" placeholder="SBA-XXXX-XXXX" style="text-transform:uppercase;text-align:center;letter-spacing:1px">'
+    + '<div class="err" id="lock-err"></div>'
+    + '<button class="btn block" onclick="applyLockCode()">تفعيل وفتح التطبيق</button></div>'
+    + '<div class="card"><h3>📮 اطلب كود التفعيل من المالك</h3>'
+    + (contactEnabled()
+      ? '<label>اسم المحل (اختياري)</label><input id="lock-shop" placeholder="اسم محلك أو صفحتك">'
+        + '<label>رسالتك</label><textarea id="lock-body" rows="3" placeholder="مثال: أريد كود تفعيل للتطبيق"></textarea>'
+        + '<button class="btn ghost block" onclick="sendContact(\'lock-shop\',\'lock-body\')">إرسال الرسالة إلى المالك</button>'
+        + '<div class="mut" style="margin-top:8px">لا يظهر لك أي رقم هاتف أو بريد للمالك — رسالتك تصله داخل التطبيق فقط.</div>'
+      : contactDisabledNote())
+    + '</div>'
+    + (REMOTE ? '<div style="text-align:center;margin-top:6px"><button class="btn ghost sm" onclick="doLogout()">تسجيل الخروج</button></div>' : '')
+    + '</div>';
+}
+function applyLockCode(){
+  var v = $('#lock-code').value;
+  redeemCodeAsync(v, function(ok){
+    if (ok){ toast('تم التفعيل بنجاح ✓'); resetNav(); }
+    else { var el = $('#lock-err'); if (el) el.textContent = 'الكود غير صحيح أو مستخدم من قبل. تحقق وحاول مجددًا، أو اطلب كودًا جديدًا من المالك.'; }
+  });
+}
+
+/* ============================================================ */
+var VIEWS = {
+  home: vHome, accounts: vAccounts, assistant: vAssistant,
+  products: vProducts, productForm: vProductForm,
+  orders: vOrders, orderForm: vOrderForm,
+  messages: vMessages, comments: vComments,
+  posts: vPosts, postForm: vPostForm,
+  contact: vContact, settings: vSettings
+};
+
+DB.load();
+if (REMOTE){
+  AUTH.load();
+  if (AUTH.session){ bootRemote(); }
+  else { renderAuth('login'); }
+} else {
+  render();
+}
+</script>
+<script>
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
