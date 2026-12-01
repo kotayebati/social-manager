@@ -39,6 +39,8 @@ window.APP_CONFIG = {
   // مكانه أسرار بيئة الوسيط على Cloudflare فقط.
   META_APP_ID: "1082591081506290",
   SOCIAL_WORKER_URL: "https://social-connect.adnanea207.workers.dev",
+  // META_CONFIG_ID: معرّف إعداد «Facebook Login for Business» الذي يضمّ الصلاحيات السبع
+  META_CONFIG_ID: "29700379939557243",
 
   // معرّف حساب المالك داخل التطبيق (auth.users.id لحساب مالك التطبيق):
   // تُرسَل رسائل «تواصل معنا» من كل المستخدمين إلى هذا الحساب وحده،

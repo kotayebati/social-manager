@@ -115,6 +115,7 @@ var REMOTE = cfgReady('SUPABASE_URL') && cfgReady('SUPABASE_ANON_KEY');
 var OWNER_ID = CFG.OWNER_ID || null;
 var META_APP_ID = CFG.META_APP_ID || null;
 var SOCIAL_WORKER_URL = CFG.SOCIAL_WORKER_URL || null;
+var META_CONFIG_ID = CFG.META_CONFIG_ID || null;
 /* الربط الحقيقي بميتا (فيسبوك/إنستغرام) متاح فقط في الوضع البعيد
    وعند ضبط معرّف تطبيق المطوّر ورابط وسيط الربط معًا في config.js.
    عند غيابهما تبقى شاشة الحسابات كما هي: شرح + ربط تجريبي. */
@@ -395,12 +396,13 @@ function syncLinkedAccountsToState(){
 function metaConnect(){
   if (!metaReady() || !AUTH.session || !AUTH.session.user) return;
   var redirectUri = String(SOCIAL_WORKER_URL).replace(/\/+$/, '') + '/auth/meta/callback';
-  var scope = 'pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,pages_messaging,instagram_basic,instagram_manage_comments';
   var url = 'https://www.facebook.com/v21.0/dialog/oauth'
     + '?client_id=' + encodeURIComponent(META_APP_ID)
     + '&redirect_uri=' + encodeURIComponent(redirectUri)
     + '&state=' + encodeURIComponent(AUTH.session.user.id)
-    + '&scope=' + encodeURIComponent(scope)
+    + (META_CONFIG_ID
+      ? '&config_id=' + encodeURIComponent(META_CONFIG_ID)
+      : '&scope=' + encodeURIComponent('pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,pages_messaging,instagram_basic,instagram_manage_comments'))
     + '&response_type=code';
   window.location.href = url;
 }
