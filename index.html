@@ -1008,6 +1008,11 @@ function vSettings(){
       + '<div class="mut" style="line-height:1.8;margin-bottom:10px">حذف كل بيانات التطبيق المحلية (المنتجات والطلبات والمنشورات والإعدادات) والبدء من جديد. لا يمكن التراجع.</div>'
       + '<button class="btn danger block" onclick="wipeData()">حذف كل البيانات</button></div>';
   }
+  h += '<div class="card"><h3>الخصوصية والشروط</h3>'
+    + '<div class="row">'
+    + '<a class="btn ghost sm" href="privacy.html" style="text-decoration:none">سياسة الخصوصية</a>'
+    + '<a class="btn ghost sm" href="terms.html" style="text-decoration:none">شروط الاستخدام</a>'
+    + '</div></div>';
   return h;
 }
 function doLogout(){
@@ -1204,8 +1209,99 @@ function saveProposalEdit(id){
 function proposalTitle(ptype){
   return {publish_post:'📣 نشر منشور', schedule_post:'🗓️ جدولة منشور', delete_post:'🗑️ حذف منشور'}[ptype] || 'إجراء';
 }
+/* ---------- مساعد Gemini عبر الوسيط (عند توفر الرابط في config.js) ----------
+   عند توفر GEMINI_PROXY_URL تُرسَل الرسائل الحرة إلى وسيط Gemini مع
+   سياق مضغوط من بيانات المستخدم الحالية، ويُعرض رده نصيًا فقط.
+   أي فشل (شبكة/مهلة/رد فارغ/خطأ من الوسيط) يسقط بصمت إلى الرد
+   القاعدي (assistantRuleReply) كما هو اليوم، مع تنبيه خفيف مرة واحدة.
+   طلبات الإجراءات الصريحة (نشر/حذف/جدولة) لا تمر من هنا أبدًا:
+   أولويتها دائمًا للمسارات القاعدية المؤكدة ببطاقات الموافقة، ورد
+   Gemini استشاري نصي فقط ولا ينفّذ أي إجراء بنفسه.
+   لا يوجد أي مفتاح في العميل — الرابط فقط من config.js. */
+var geminiLocalNoticeShown = false;
+function isActionRequest(t){
+  return t.indexOf('حذف') > -1 || t.indexOf('احذف') > -1
+    || t.indexOf('جدول') > -1
+    || t.indexOf('منشور') > -1 || t.indexOf('انشر') > -1
+    || t.indexOf('أنشئ') > -1 || t.indexOf('اكتب') > -1;
+}
+function geminiContextText(){
+  var s = DB.state, lines = [];
+  if (s.products.length){
+    lines.push('المنتجات (' + s.products.length + '):');
+    s.products.slice(0, 20).forEach(function(p){
+      lines.push('- ' + p.name + (p.price ? ' — السعر: ' + p.price : '') + ' — ' + (p.available ? 'متوفر' : 'غير متوفر حاليًا') + (p.quantity ? ' — الكمية: ' + p.quantity : ''));
+    });
+    if (s.products.length > 20) lines.push('… و' + (s.products.length - 20) + ' منتجًا آخر.');
+  } else {
+    lines.push('المنتجات: لا توجد منتجات مُدخلة بعد.');
+  }
+  var byStatus = {};
+  s.orders.forEach(function(o){ byStatus[o.status] = (byStatus[o.status] || 0) + 1; });
+  var parts = Object.keys(byStatus).map(function(k){ return k + ': ' + byStatus[k]; });
+  lines.push('الطلبات: ' + s.orders.length + ' إجمالًا' + (parts.length ? ' (' + parts.join('، ') + ')' : '') + '.');
+  var linked = ACCOUNT_PLATFORMS.filter(function(ap){ return s.accounts[ap.key] && s.accounts[ap.key].connected; })
+    .map(function(ap){ return ap.name + (s.accounts[ap.key].name ? ' (' + s.accounts[ap.key].name + ')' : ''); });
+  lines.push('الحسابات المرتبطة: ' + (linked.length ? linked.join('، ') : 'لا شيء مرتبط بعد') + '.');
+  return lines.join('\n');
+}
+function geminiPrompt(userText){
+  return 'أنت «مساعدي الشخصي»، مساعد ذكي لصاحب متجر يساعده على إدارة حسابات التواصل الاجتماعي (فيسبوك وإنستغرام وتيك توك): كتابة المنشورات والردود، وأفكار المحتوى والفيديو، ونصائح النشر والتسويق.\n'
+    + 'التزم بما يلي: أجب بالعربية الواضحة، باختصار وعمليًا؛ اعتمد فقط على بيانات المتجر التالية ولا تخترع أسعارًا أو منتجات غير موجودة فيها؛ أنت تقدّم نصائح ومسودات نصية فقط ولا تنفّذ أي نشر أو حذف أو جدولة بنفسك، فالإجراءات تتم داخل التطبيق بموافقة صاحب المتجر.\n\n'
+    + 'بيانات متجر المستخدم الحالية:\n' + geminiContextText() + '\n\n'
+    + 'طلب المستخدم:\n' + userText;
+}
+function geminiReplyText(d){
+  var parts = null;
+  try { parts = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts; } catch(e){ parts = null; }
+  if (!parts) return '';
+  var out = '';
+  parts.forEach(function(p){ if (p && typeof p.text === 'string') out += p.text; });
+  return out.trim();
+}
+function askGemini(userText, done){
+  var pending = {role:'bot', kind:'text', text:'⏳ لحظة من فضلك… أجهّز الرد'};
+  pushChat(pending);
+  DB.save(); render();
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 25000) : null;
+  var opts = {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({model:'gemini-2.0-flash', contents:[{role:'user', parts:[{text: geminiPrompt(userText)}]}]})
+  };
+  if (ctrl) opts.signal = ctrl.signal;
+  fetch(CFG.GEMINI_PROXY_URL, opts).then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(d){
+      if (timer) clearTimeout(timer);
+      if (!res.ok) throw new Error('gemini_http');
+      var txt = geminiReplyText(d);
+      if (!txt) throw new Error('gemini_empty');
+      pending.text = txt;
+      done(true);
+    });
+  }).catch(function(){
+    if (timer) clearTimeout(timer);
+    DB.state.chat = DB.state.chat.filter(function(c){ return c.id !== pending.id; });
+    if (!geminiLocalNoticeShown){
+      geminiLocalNoticeShown = true;
+      toast('المساعد الذكي غير متاح حاليًا — يعمل بالوضع المحلي');
+    }
+    done(false);
+  });
+}
 function assistantHandle(text){
   pushChat({role:'user', kind:'text', text:text});
+  if (!isActionRequest(text) && cfgReady('GEMINI_PROXY_URL')){
+    askGemini(text, function(ok){
+      if (ok){ DB.save(); render(); }
+      else assistantRuleReply(text);
+    });
+    return;
+  }
+  assistantRuleReply(text);
+}
+function assistantRuleReply(text){
   var t = text, platform = detectPlatform(t), r;
   if (t.indexOf('احذف') > -1 || t.indexOf('حذف') > -1){
     var post = DB.state.posts[0];
@@ -1331,6 +1427,7 @@ function renderAuth(mode, notice){
     + '<div class="err" id="au-err"></div>'
     + '<button class="btn block" id="au-btn" onclick="doAuthSubmit()">' + (isLogin ? 'دخول' : 'إنشاء الحساب وبدء التجربة') + '</button>'
     + '<div class="mut" style="margin-top:10px;line-height:1.8">' + (isLogin ? 'ليس لديك حساب؟ اختر «إنشاء حساب» من الأعلى.' : 'بإنشاء الحساب تبدأ تجربتك المجانية فورًا، وقد يصلك رابط تأكيد على بريدك قبل أول دخول.') + '</div>'
+    + '<div style="text-align:center;margin-top:12px;line-height:2"><a href="privacy.html" style="color:var(--pri2);font-weight:700;font-size:13px">سياسة الخصوصية</a> <span class="mut">·</span> <a href="terms.html" style="color:var(--pri2);font-weight:700;font-size:13px">شروط الاستخدام</a></div>'
     + '</div></div>';
 }
 function setAuthMode(mode){
