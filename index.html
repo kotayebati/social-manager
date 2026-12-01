@@ -396,7 +396,7 @@ function syncLinkedAccountsToState(){
 function metaConnect(){
   if (!metaReady() || !AUTH.session || !AUTH.session.user) return;
   var redirectUri = String(SOCIAL_WORKER_URL).replace(/\/+$/, '') + '/auth/meta/callback';
-  var url = 'https://www.facebook.com/v21.0/dialog/oauth'
+  var url = 'https://www.facebook.com/v24.0/dialog/oauth'
     + '?client_id=' + encodeURIComponent(META_APP_ID)
     + '&redirect_uri=' + encodeURIComponent(redirectUri)
     + '&state=' + encodeURIComponent(AUTH.session.user.id)
