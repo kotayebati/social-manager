@@ -113,6 +113,12 @@ var CFG = window.APP_CONFIG || {};
 function cfgReady(key){ var v = CFG[key]; return !!v && String(v).indexOf('YOUR-') === -1; }
 var REMOTE = cfgReady('SUPABASE_URL') && cfgReady('SUPABASE_ANON_KEY');
 var OWNER_ID = CFG.OWNER_ID || null;
+var META_APP_ID = CFG.META_APP_ID || null;
+var SOCIAL_WORKER_URL = CFG.SOCIAL_WORKER_URL || null;
+/* الربط الحقيقي بميتا (فيسبوك/إنستغرام) متاح فقط في الوضع البعيد
+   وعند ضبط معرّف تطبيق المطوّر ورابط وسيط الربط معًا في config.js.
+   عند غيابهما تبقى شاشة الحسابات كما هي: شرح + ربط تجريبي. */
+function metaReady(){ return !!(REMOTE && META_APP_ID && SOCIAL_WORKER_URL); }
 
 function $(s){ return document.querySelector(s); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -160,6 +166,8 @@ function seedState(){
       instagram: {connected:false, name:'', demo:false},
       tiktok:    {connected:false, name:'', demo:false}
     },
+    // صفوف الربط الحقيقي بميتا من api_list_linked_accounts (بلا رموز)
+    linkedAccounts: [],
     products: [],
     orders: [],
     // بيانات تجريبية واضحة التعليم لصندوق الرسائل والتعليقات فقط،
@@ -332,8 +340,156 @@ function refreshRemote(){
       DB.remoteReady = true;
       DB.save();
     });
+  }).then(function(){
+    return refreshLinkedAccounts();
   });
 }
+
+/* جلب الحسابات المرتبطة فعليًا بميتا من api_list_linked_accounts.
+   الأهم: تلك الدالة لا تُرجع access_token إطلاقًا — الرموز لا تصل
+   إلى المتصفح أبدًا. فشل الجلب لا يعطّل التطبيق (قد تكون
+   migration-002 غير مشغّلة على الخادم بعد) فيُبتلع الخطأ بصمت. */
+function refreshLinkedAccounts(){
+  if (!REMOTE) return Promise.resolve();
+  return rpc('api_list_linked_accounts', {}).then(function(rows){
+    DB.state.linkedAccounts = Array.isArray(rows) ? rows : [];
+    syncLinkedAccountsToState();
+    DB.save();
+  }).catch(function(){});
+}
+
+/* عكس صفوف الربط الحقيقي على حالة الحسابات المعروضة في الواجهة:
+   فيسبوك/إنستغرام مرتبطان فعليًا إن وُجد لهما صف واحد على الأقل.
+   الاسم المعروض: اسم الصفحة الأولى، وإلا اسم الحساب الأساسي. */
+function syncLinkedAccountsToState(){
+  var rows = DB.state.linkedAccounts || [];
+  ['facebook', 'instagram'].forEach(function(pf){
+    var mine = rows.filter(function(r){ return r.platform === pf; });
+    if (!mine.length){
+      if (DB.state.accounts[pf] && DB.state.accounts[pf].real){
+        DB.state.accounts[pf] = {connected:false, name:'', demo:false};
+      }
+      return;
+    }
+    var pageRow = null, baseRow = null;
+    mine.forEach(function(r){
+      if (r.page_id){ if (!pageRow) pageRow = r; }
+      else if (!baseRow) baseRow = r;
+    });
+    // لإنستغرام الاسم المعروض هو اسم حساب إنستغرام نفسه (account_name)،
+    // لا اسم صفحة فيسبوك المرتبطة به؛ ولفيسبوك يُفضَّل اسم الصفحة.
+    var nm;
+    if (pf === 'instagram'){
+      nm = mine[0].account_name || mine[0].page_name || '';
+    } else {
+      nm = pageRow ? (pageRow.page_name || pageRow.account_name || '')
+                   : (baseRow ? (baseRow.account_name || '') : (mine[0].account_name || ''));
+    }
+    DB.state.accounts[pf] = {connected:true, name:nm, demo:false, real:true};
+  });
+}
+
+/* بدء ربط ميتا الرسمي: الانتقال إلى حوار OAuth على فيسبوك نفسه.
+   state هو معرّف مستخدم Supabase الحالي — يستعمله الوسيط ليعرف
+   لحساب من يحفظ الرموز عند العودة. */
+function metaConnect(){
+  if (!metaReady() || !AUTH.session || !AUTH.session.user) return;
+  var redirectUri = String(SOCIAL_WORKER_URL).replace(/\/+$/, '') + '/auth/meta/callback';
+  var scope = 'pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,pages_messaging,instagram_basic,instagram_manage_comments';
+  var url = 'https://www.facebook.com/v21.0/dialog/oauth'
+    + '?client_id=' + encodeURIComponent(META_APP_ID)
+    + '&redirect_uri=' + encodeURIComponent(redirectUri)
+    + '&state=' + encodeURIComponent(AUTH.session.user.id)
+    + '&scope=' + encodeURIComponent(scope)
+    + '&response_type=code';
+  window.location.href = url;
+}
+
+/* إلغاء ربط حساب/صفحة حقيقية: يحذف صفّها (ورمزها) من الخادم */
+function unlinkMetaAccount(platform, accountId){
+  if (!confirm('إلغاء ربط هذا الحساب/الصفحة؟ سيُحذف رمز الوصول المحفوظ على الخادم.')) return;
+  rpc('api_unlink_account', {p_platform: platform, p_platform_account_id: accountId}).then(function(){
+    return refreshLinkedAccounts();
+  }).then(function(){
+    DB.save(); render(); toast('تم إلغاء الربط ✓');
+  }).catch(function(){ toast('تعذّر إلغاء الربط — حاول مجددًا'); });
+}
+
+/* العودة من ربط ميتا: الوسيط يعيد التوجيه إلى التطبيق بوسم
+   #linked=ok عند النجاح أو #linked=error عند الفشل/الإلغاء.
+   تُنظَّف العلامة من الرابط، وتُحدَّث قائمة الحسابات المرتبطة. */
+function handleLinkedReturn(){
+  var h = window.location.hash || '';
+  var ok = h.indexOf('linked=ok') > -1, err = h.indexOf('linked=error') > -1;
+  if (!ok && !err) return Promise.resolve(null);
+  try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch(e){}
+  if (err){ toast('تعذّر إتمام ربط الحساب — حاول مجددًا'); return Promise.resolve('error'); }
+  return refreshLinkedAccounts().then(function(){
+    notify('تم ربط حسابك على ميتا (فيسبوك/إنستغرام) بنجاح ✅');
+    DB.save();
+    toast('تم الربط بنجاح ✓');
+    return 'ok';
+  });
+}
+
+/* ============================================================
+   وسيط ميتا (worker/social-connect.js) — نداءات النشر والتعليقات
+   والردود الحقيقية. تُستعمل فقط في الوضع البعيد وعند ضبط
+   SOCIAL_WORKER_URL ووجود صفحة مرتبطة واحدة على الأقل.
+   كل نداء يحمل ترويسة Authorization: Bearer <JWT جلسة Supabase
+   الحالية> — الوسيط يتحقق منها ويستخرج هوية المستخدم بنفسه؛
+   لا يُرسَل user_id في الجسم إطلاقًا، ولا مفتاح سرّي في العميل.
+   ============================================================ */
+function metaErrMsg(d, status){
+  var e = d && d.error;
+  if (e && typeof e === 'object' && e.message) return 'رفضت ميتا الطلب: ' + e.message;
+  if (e === 'page_not_linked') return 'هذه الصفحة غير مرتبطة بحسابك.';
+  if (e === 'comment_page_not_found') return 'تعذّر الوصول إلى هذا التعليق بصفحاتك المرتبطة.';
+  if (e === 'unauthorized') return 'انتهت الجلسة — سجّل الدخول من جديد.';
+  if (e === 'server_misconfigured') return 'خادم الربط غير مكتمل الإعداد بعد.';
+  return 'تعذّر تنفيذ طلب ميتا (' + status + '). حاول مجددًا.';
+}
+function metaApiOnce(path, body){
+  return fetch(String(SOCIAL_WORKER_URL).replace(/\/+$/, '') + path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + (AUTH.session ? AUTH.session.access_token : '')
+    },
+    body: JSON.stringify(body || {})
+  }).then(function(res){
+    return res.json().catch(function(){ return {}; }).then(function(d){ return {status: res.status, data: d}; });
+  });
+}
+/* الدالة المساعدة الوحيدة لنداءات الوسيط: تضيف ترويسة التفويض من
+   الجلسة المحفوظة (نفس مصدر رمز RPC)، وتعيد JSON أو ترمي خطأ.
+   عند 401 تُجدَّد الجلسة مرة واحدة وتُعاد المحاولة كما في rpc. */
+function metaApi(path, body){
+  if (!SOCIAL_WORKER_URL) return Promise.reject(new Error('وسيط ميتا غير مضبوط في الإعدادات'));
+  return ensureFreshToken().then(function(){
+    return metaApiOnce(path, body).then(function(r){
+      if (r.status === 401){
+        return authRefresh().then(function(){ return metaApiOnce(path, body); }).then(function(r2){
+          if (r2.status >= 200 && r2.status < 300) return r2.data;
+          throw new Error(metaErrMsg(r2.data, r2.status));
+        });
+      }
+      if (r.status >= 200 && r.status < 300) return r.data;
+      throw new Error(metaErrMsg(r.data, r.status));
+    });
+  });
+}
+/* أول صفحة مرتبطة فعليًا من api_list_linked_accounts
+   (تفضيل صفحة فيسبوك عند تعدد الصفحات المرتبطة) */
+function firstLinkedPage(){
+  var rows = (DB.state.linkedAccounts || []).filter(function(r){ return r && r.page_id; });
+  if (!rows.length) return null;
+  for (var i = 0; i < rows.length; i++){ if (rows[i].platform === 'facebook') return rows[i]; }
+  return rows[0];
+}
+/* النشر والتعليقات الحقيقية متاحة فقط عند: الوضع البعيد + ضبط
+   رابط الوسيط + وجود صفحة مرتبطة واحدة على الأقل */
+function metaPublishReady(){ return !!(REMOTE && SOCIAL_WORKER_URL && firstLinkedPage()); }
 
 function notify(text){
   DB.state.notifications.unshift({id:uid(), text:text, ts:nowISO()});
@@ -402,6 +558,12 @@ function go(screen, params){
   navStack.push({screen:screen, params:params || {}});
   render();
   window.scrollTo(0, 0);
+  if (screen === 'accounts' && REMOTE){
+    refreshLinkedAccounts().then(function(){
+      var cur = navStack[navStack.length - 1];
+      if (cur && cur.screen === 'accounts') render();
+    });
+  }
 }
 function goBack(){ if (navStack.length > 1){ navStack.pop(); render(); window.scrollTo(0, 0); } }
 function resetNav(){ navStack = [{screen:'home', params:{}}]; render(); }
@@ -479,21 +641,43 @@ function vHome(){
    ============================================================ */
 function vAccounts(){
   var s = DB.state, h = '';
-  h += '<div class="card"><div class="mut" style="font-size:13.5px;line-height:1.8">الربط الرسمي الحقيقي يتم عبر صفحة تسجيل الدخول الرسمية للمنصة (OAuth) ويحتاج تطبيقات مطوّر رسمية مسجّلة لدى فيسبوك وتيك توك بمفاتيح رسمية. حتى تجهيزها، يمكنك تجربة «الربط التجريبي» لمحاكاة الحالة داخل التطبيق فقط.</div></div>';
+  if (metaReady()){
+    h += '<div class="card"><div class="mut" style="font-size:13.5px;line-height:1.8">الربط الحقيقي بفيسبوك وإنستغرام مفعّل: عند الضغط على «ربط» تنتقل إلى صفحة تسجيل الدخول الرسمية لميتا (OAuth)، وبعد موافقتك تعود إلى هنا ويظهر حسابك وصفحاتك «مربوطة فعليًا». لا نطلب كلمة مرورك أبدًا ولا نراها — الدخول يتم على صفحة ميتا نفسها. ربط تيك توك ما زال تجريبيًا (محاكاة) في هذه المرحلة.</div></div>';
+  } else {
+    h += '<div class="card"><div class="mut" style="font-size:13.5px;line-height:1.8">الربط الرسمي الحقيقي يتم عبر صفحة تسجيل الدخول الرسمية للمنصة (OAuth) ويحتاج تطبيقات مطوّر رسمية مسجّلة لدى فيسبوك وتيك توك بمفاتيح رسمية. حتى تجهيزها، يمكنك تجربة «الربط التجريبي» لمحاكاة الحالة داخل التطبيق فقط.</div></div>';
+  }
   ACCOUNT_PLATFORMS.forEach(function(ap){
     var a = s.accounts[ap.key];
+    var canMeta = metaReady() && (ap.key === 'facebook' || ap.key === 'instagram');
+    var realRows = (s.linkedAccounts || []).filter(function(r){ return r.platform === ap.key; });
     h += '<div class="card"><h3>' + ap.icon + ' ' + ap.name + '</h3>';
-    if (a.connected){
+    if (canMeta && realRows.length){
+      realRows.forEach(function(r){
+        var isIg = ap.key === 'instagram';
+        var label = isIg ? esc(r.account_name || '') : (r.page_name ? ('📄 ' + esc(r.page_name)) : esc(r.account_name || ''));
+        h += '<div class="acctrow"><span class="dot on"></span><span><span class="badge ok">مربوط فعليًا</span> <b>' + label + '</b>'
+          + (isIg && r.page_name ? '<div class="mut">عبر صفحة: ' + esc(r.page_name) + '</div>' : '')
+          + (!isIg && r.page_name && r.account_name && r.account_name !== r.page_name ? '<div class="mut">' + esc(r.account_name) + '</div>' : '')
+          + (r.token_expires_at ? '<div class="mut">صلاحية الرمز حتى: ' + fmtDT(r.token_expires_at) + '</div>' : '')
+          + '</span><span style="margin-inline-start:auto"><button class="btn danger sm" onclick="unlinkMetaAccount(\'' + ap.key + '\',\'' + esc(r.platform_account_id) + '\')">إلغاء الربط</button></span></div>';
+      });
+      h += '<button class="btn ghost sm" style="margin-top:10px" onclick="metaConnect()">ربط حساب/صفحة أخرى</button>';
+    } else if (a.connected){
       h += '<div style="margin-bottom:10px"><span class="badge ok">مربوط' + (a.demo ? ' (تجريبي)' : '') + '</span> <b>' + esc(a.name) + '</b></div>';
       h += '<div class="row"><button class="btn ghost sm" onclick="copyLink(\'account\',\'' + ap.key + '\')">نسخ الرابط</button>'
         + '<button class="btn danger sm" onclick="disconnectAccount(\'' + ap.key + '\')">قطع الاتصال</button></div>';
     } else {
       h += '<div style="margin-bottom:10px"><span class="badge gray">غير مربوط</span></div>';
+      if (canMeta){
+        h += '<button class="btn sm" onclick="metaConnect()">ربط ' + ap.name + '</button>'
+          + '<div class="mut" style="margin-top:8px;font-size:13px;line-height:1.8">ستنتقل إلى صفحة ميتا الرسمية لتسجيل الدخول والموافقة على الصلاحيات، ثم تعود إلى هنا تلقائيًا.' + (ap.key === 'instagram' ? ' إنستغرام يُربط عبر حساب فيسبوك المرتبط به (حساب مهني مرتبط بصفحة).' : '') + '</div>';
+      } else {
       h += '<button class="btn sm" onclick="toggleLinkHelp(\'' + ap.key + '\')">ربط الحساب</button>';
       if (uiTmp.linkHelpFor === ap.key){
         h += '<div class="sugg"><b>كيف يتم الربط الرسمي؟</b><br>عند الضغط على «ربط» في النسخة الرسمية ستنتقل إلى صفحة تسجيل الدخول الرسمية لـ' + ap.name + ' في المتصفح، وبعد عودتك يُؤكَّد اسم الحساب ومعرّفه فيظهر «مربوطًا». إن لم تُكمل يبقى «غير مربوط» مع زر إعادة المحاولة.<br><br>هذا الربط يحتاج تطبيق مطوّر رسميًا لدى المنصة — غير مفعّل في هذه الحزمة بعد.<br><br>'
           + '<label>اسم الحساب (للمحاكاة التجريبية)</label><input id="simName-' + ap.key + '" placeholder="مثال: @myshop">'
           + '<button class="btn okb sm" onclick="simConnect(\'' + ap.key + '\')">ربط تجريبي (محاكاة)</button></div>';
+      }
       }
     }
     h += '</div>';
@@ -792,9 +976,100 @@ function markRead(id){
   m.unread = false; DB.save(); render();
 }
 
+/* ============================================================
+   تعليقات الصفحة الحقيقية عبر وسيط ميتا — قسم منفصل تمامًا عن
+   التعليقات المحفوظة داخل التطبيق. يظهر فقط عند metaPublishReady()
+   (الوضع البعيد + ضبط الوسيط + صفحة مرتبطة). الجلب عند الطلب
+   بزرّ «جلب تعليقات صفحتي»، والردّ يُنشر فعليًا على فيسبوك.
+   ============================================================ */
+var metaCommentsState = {loading:false, loaded:false, error:'', items:[]};
+function metaCommentsSection(){
+  var pg = firstLinkedPage();
+  var h = '<div class="card" style="border-color:#86efac;background:#f0fdf4">';
+  h += '<div class="row" style="margin-bottom:6px"><span class="badge ok">من صفحتك الحقيقية</span><b>' + esc(pg.page_name || 'صفحتك على فيسبوك') + '</b></div>';
+  h += '<div class="mut" style="font-size:13.5px;line-height:1.8">تعليقات حقيقية تُجلب مباشرة من صفحتك المرتبطة على فيسبوك، وهي منفصلة عن التعليقات المحفوظة داخل التطبيق في القائمة أدناه. الردّ الذي ترسله من هنا يُنشر فعليًا على صفحتك.</div>';
+  if (!metaCommentsState.loaded && !metaCommentsState.loading){
+    h += '<div class="row" style="margin-top:8px"><button class="btn sm" onclick="loadMetaComments()">جلب تعليقات صفحتي</button></div>';
+  }
+  if (metaCommentsState.loading){
+    h += '<div class="mut" style="margin-top:8px">جارٍ جلب التعليقات من صفحتك…</div>';
+  }
+  if (metaCommentsState.error){
+    h += '<div style="margin-top:8px;color:var(--bad);font-size:13.5px">' + esc(metaCommentsState.error) + '</div>';
+  }
+  if (metaCommentsState.loaded){
+    if (!metaCommentsState.items.length){
+      h += '<div class="mut" style="margin-top:8px">لا توجد تعليقات على أحدث منشورات صفحتك.</div>';
+    }
+    metaCommentsState.items.forEach(function(c, i){
+      h += '<div class="sugg" style="margin-top:10px">'
+        + '<div class="row" style="margin-bottom:4px"><b>' + esc(c.author) + '</b>'
+        + '<span class="mut" style="margin-inline-start:auto">' + fmtDT(c.ts) + '</span></div>'
+        + '<div class="pre" style="font-size:14.5px">' + esc(c.body) + '</div>'
+        + (c.postRef ? '<div class="mut">على منشور: ' + esc(c.postRef) + '</div>' : '')
+        + (c.replied
+          ? '<div class="mut" style="margin-top:6px">✅ تم الرد على هذا التعليق في صفحتك</div>'
+          : '<div class="row" style="margin-top:8px"><input id="mcReply-' + i + '" type="text" placeholder="اكتب ردّك هنا" style="flex:1;margin-bottom:0"><button class="btn sm" onclick="replyMetaComment(' + i + ')">ردّ</button></div>')
+        + '</div>';
+    });
+    h += '<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="loadMetaComments()">تحديث التعليقات</button></div>';
+  }
+  h += '</div>';
+  return h;
+}
+function loadMetaComments(){
+  var pg = firstLinkedPage();
+  if (!pg || !SOCIAL_WORKER_URL) return;
+  metaCommentsState.loading = true;
+  metaCommentsState.error = '';
+  render();
+  metaApi('/api/meta/comments', {page_id: pg.page_id}).then(function(data){
+    var items = [];
+    ((data && data.data) || []).forEach(function(post){
+      var ref = post.message ? String(post.message).slice(0, 80) : 'منشور على الصفحة';
+      var cs = (post.comments && post.comments.data) || [];
+      cs.forEach(function(c){
+        items.push({
+          id: c.id,
+          author: (c.from && c.from.name) || 'متابع',
+          body: c.message || '',
+          ts: c.created_time || '',
+          postRef: ref,
+          replied: false
+        });
+      });
+    });
+    metaCommentsState.items = items;
+    metaCommentsState.loaded = true;
+    metaCommentsState.loading = false;
+    render();
+    toast(items.length ? 'تم جلب تعليقات صفحتك ✓' : 'لا توجد تعليقات على أحدث المنشورات');
+  }).catch(function(e){
+    metaCommentsState.loading = false;
+    metaCommentsState.error = (e && e.message) || 'تعذّر جلب التعليقات من صفحتك.';
+    render();
+  });
+}
+function replyMetaComment(i){
+  var c = metaCommentsState.items[i];
+  if (!c) return;
+  var inp = document.getElementById('mcReply-' + i);
+  var msg = inp ? String(inp.value || '').trim() : '';
+  if (!msg){ toast('اكتب الرد أولًا'); return; }
+  metaApi('/api/meta/reply', {comment_id: c.id, message: msg}).then(function(res){
+    if (!res || !res.id) throw new Error('meta-no-id');
+    c.replied = true;
+    render();
+    toast('تم نشر ردّك على التعليق في صفحتك ✓');
+  }).catch(function(e){
+    toast((e && e.message) || 'تعذّر إرسال الرد — حاول مجددًا');
+  });
+}
+
 function vComments(){
   var s = DB.state, h = '';
   h += '<div class="card"><div class="mut" style="font-size:13.5px;line-height:1.8">تعليقات حساباتك المرتبطة. ' + (REMOTE ? 'التعليقات هنا محفوظة في حسابك على الخادم، وتصل تعليقات حساباتك الحقيقية عند إتمام الربط الرسمي للمنصات.' : 'الظاهرة الآن <b>بيانات تجريبية</b> للعرض.') + ' الردود المقترحة مسودات تراجعها قبل الإرسال.</div></div>';
+  if (metaPublishReady()) h += metaCommentsSection();
   if (!s.comments.length) h += '<div class="card"><div class="mut">لا توجد تعليقات.</div></div>';
   s.comments.forEach(function(c){
     h += '<div class="card"><div class="row" style="margin-bottom:6px"><span class="badge">' + esc(c.platform) + '</span><b>' + esc(c.author) + '</b>'
@@ -871,6 +1146,25 @@ function savePost(){
 }
 function publishNow(id){
   if (REMOTE){
+    var post = null;
+    DB.state.posts.forEach(function(p){ if (p.id === id) post = p; });
+    if (post && metaPublishReady()){
+      // نشر حقيقي على الصفحة المرتبطة عبر الوسيط: لا تتغيّر حالة
+      // المنشور إلى «منشور» إلا بعد نجاح Graph ثم تحديث الخادم،
+      // وأي فشل يبقي المنشور مجدولًا كما هو دون أي ادعاء نشر.
+      toast('جارٍ النشر على صفحتك في فيسبوك…');
+      metaApi('/api/meta/publish', {page_id: firstLinkedPage().page_id, message: post.content}).then(function(res){
+        if (!res || !res.id) throw new Error('meta-no-id');
+        return rpc('api_set_post_status', {p_id: id, p_status: 'منشور'});
+      }).then(function(){
+        DB.state.posts.forEach(function(p){ if (p.id === id){ p.status = 'منشور'; } });
+        notify('تم نشر منشور على صفحة فيسبوك المرتبطة');
+        DB.save(); render(); toast('تم النشر على صفحتك في فيسبوك ✓');
+      }).catch(function(){
+        toast('تعذّر النشر على فيسبوك — بقي المنشور مجدولًا كما هو');
+      });
+      return;
+    }
     rpc('api_set_post_status', {p_id: id, p_status: 'منشور'}).then(function(){
       DB.state.posts.forEach(function(p){ if (p.id === id){ p.status = 'منشور'; } });
       notify('تم نشر منشور');
@@ -998,6 +1292,7 @@ function vSettings(){
     + '<div class="mut" style="line-height:1.9">Supabase: ' + (REMOTE ? '<b style="color:var(--ok)">مربوط — بياناتك تُحفظ في حسابك على الخادم عبر دوال آمنة، والجداول مغلقة بأي وصول مباشر</b>' : 'غير مربوط بعد (يعمل التطبيق محليًا بـ localStorage)') + '<br>'
     + 'رسائل التواصل إلى المالك: ' + (REMOTE ? (OWNER_ID ? '<b style="color:var(--ok)">مفعّلة</b>' : '<b style="color:var(--warn)">غير مفعّلة بعد (لم يُضبط حساب المالك في config.js)</b>') : 'تعمل محليًا داخل هذا الجهاز') + '<br>'
     + 'وسيط Gemini: ' + (cfgReady('GEMINI_PROXY_URL') ? '<b style="color:var(--ok)">الرابط موجود في config.js</b>' : 'غير مربوط بعد (المساعد يعمل بقواعد محلية)') + '<br>'
+    + 'ربط ميتا (فيسبوك/إنستغرام): ' + (metaReady() ? '<b style="color:var(--ok)">مفعّل — الربط الحقيقي متاح من شاشة الحسابات</b>' : 'غير مفعّل بعد (ينتظر تسجيل تطبيق المطوّر لدى ميتا وضبط META_APP_ID وSOCIAL_WORKER_URL في config.js)') + '<br>'
     + 'خطوات الربط الكاملة في ملف README-DEPLOY.md المرافق للحزمة.</div></div>';
   if (REMOTE){
     h += '<div class="card"><h3>إدارة البيانات</h3>'
@@ -1140,15 +1435,36 @@ function executeProposal(ptype, text, meta, done){
   done = done || function(){};
   if (REMOTE){
     if (ptype === 'publish_post' || ptype === 'schedule_post'){
-      rpc('api_create_post', {
-        p_client_request_id: uuidv4(), p_platform: meta.platform || 'فيسبوك', p_content: text,
-        p_scheduled_at: ptype === 'schedule_post' ? (meta.when || nextBestTimeISO()) : null,
-        p_status: ptype === 'schedule_post' ? 'مجدول' : 'منشور'
-      }).then(function(row){
-        DB.state.posts.unshift(mapPost(row));
-        notify(ptype === 'schedule_post' ? 'جدول المساعد منشورًا جديدًا' : 'نشر المساعد منشورًا جديدًا');
-        DB.save(); done(true);
-      }).catch(function(){ toast('تعذّر تنفيذ الإجراء على الخادم'); done(false); });
+      var createPostRec = function(){
+        rpc('api_create_post', {
+          p_client_request_id: uuidv4(), p_platform: meta.platform || 'فيسبوك', p_content: text,
+          p_scheduled_at: ptype === 'schedule_post' ? (meta.when || nextBestTimeISO()) : null,
+          p_status: ptype === 'schedule_post' ? 'مجدول' : 'منشور'
+        }).then(function(row){
+          DB.state.posts.unshift(mapPost(row));
+          notify(ptype === 'schedule_post' ? 'جدول المساعد منشورًا جديدًا' : 'نشر المساعد منشورًا جديدًا');
+          DB.save(); done(true);
+        }).catch(function(){ toast('تعذّر تنفيذ الإجراء على الخادم'); done(false); });
+      };
+      if (ptype === 'publish_post' && metaPublishReady()){
+        // نشر حقيقي على صفحة فيسبوك المرتبطة أولًا عبر الوسيط.
+        // نجاح Graph وحده (ردّ فيه id) يجعلنا نعلن النشر الخارجي؛
+        // وأي فشل يسقط إلى التسجيل الداخلي الحالي مع تنبيه صادق
+        // أنه لم يُنشر على فيسبوك.
+        metaApi('/api/meta/publish', {page_id: firstLinkedPage().page_id, message: text}).then(function(res){
+          if (res && res.id){
+            toast('تم النشر على صفحتك في فيسبوك ✓');
+          } else {
+            toast('لم تؤكد ميتا النشر — سُجّل المنشور داخل التطبيق فقط');
+          }
+          createPostRec();
+        }).catch(function(){
+          toast('تعذّر النشر على فيسبوك — سُجّل المنشور داخل التطبيق فقط');
+          createPostRec();
+        });
+      } else {
+        createPostRec();
+      }
     } else if (ptype === 'delete_post'){
       rpc('api_delete_post', {p_id: meta.postId}).then(function(){
         DB.state.posts = DB.state.posts.filter(function(p){ return p.id !== meta.postId; });
@@ -1469,7 +1785,10 @@ function bootRemote(){
     }
     return refreshRemote();
   }).then(function(){
+    return handleLinkedReturn();
+  }).then(function(linked){
     resetNavSilent();
+    if (linked === 'ok') navStack.push({screen:'accounts', params:{}});
     render();
   }).catch(function(){
     AUTH.clear();
