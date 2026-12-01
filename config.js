@@ -25,7 +25,20 @@ window.APP_CONFIG = {
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxldmd3bWRmdHZwY2tjcXBld2dsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNjYzODcsImV4cCI6MjExMTY0MjM4N30.1EHvYaprZtDj5OQZ5IQPfZ_4ngI95HMttJdGzlCMBrk",
 
   // رابط وسيط Gemini بعد نشره — مثال: https://gemini-proxy.your-name.workers.dev
-  GEMINI_PROXY_URL: "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev",
+  GEMINI_PROXY_URL: "https://gemini-proxy.adnanea207.workers.dev",
+
+  // ربط ميتا الحقيقي (فيسبوك/إنستغرام) عبر OAuth الرسمي:
+  // META_APP_ID: معرّف تطبيق المطوّر المسجّل لدى ميتا
+  //   (developers.facebook.com → تطبيقي) — معرّف عام وليس سرًّا.
+  // SOCIAL_WORKER_URL: رابط وسيط الربط worker/social-connect.js بعد
+  //   نشره على Cloudflare — مثال: https://social-connect.your-name.workers.dev
+  // يُملآن معًا بعد تسجيل تطبيق المطوّر ونشر الوسيط وتشغيل
+  // supabase/migration-002.sql؛ ما دام أحدهما null يبقى الربط داخل
+  // التطبيق كما هو الآن: شرح + ربط تجريبي (محاكاة) موسوم بوضوح.
+  // تنبيه: سرّ تطبيق ميتا (META_APP_SECRET) لا يوضع هنا أبدًا —
+  // مكانه أسرار بيئة الوسيط على Cloudflare فقط.
+  META_APP_ID: "1082591081506290",
+  SOCIAL_WORKER_URL: "https://social-connect.adnanea207.workers.dev",
 
   // معرّف حساب المالك داخل التطبيق (auth.users.id لحساب مالك التطبيق):
   // تُرسَل رسائل «تواصل معنا» من كل المستخدمين إلى هذا الحساب وحده،

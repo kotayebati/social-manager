@@ -1584,7 +1584,7 @@ function askGemini(userText, done){
   var opts = {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({model:'gemini-2.0-flash', contents:[{role:'user', parts:[{text: geminiPrompt(userText)}]}]})
+    body: JSON.stringify({model:'gemini-3.8-flash', contents:[{role:'user', parts:[{text: geminiPrompt(userText)}]}]})
   };
   if (ctrl) opts.signal = ctrl.signal;
   fetch(CFG.GEMINI_PROXY_URL, opts).then(function(res){
