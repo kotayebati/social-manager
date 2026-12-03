@@ -1268,7 +1268,7 @@ function vSettings(){
     + '<button class="btn block" onclick="genCodeUI()">توليد كود تفعيل جديد</button>'
     + '<div style="margin-top:10px">';
   if (REMOTE){
-    h += '<div class="mut" style="line-height:1.8">في الوضع المرتبط بالخادم تُحفظ الأكواد مجزّأة (SHA-256) ولا يمكن عرض قائمة بها. توليد الأكواد من داخل التطبيق محمي بصلاحية المالك على الخادم (service_role)؛ إن لم تكن مالك الخادم ستظهر رسالة رفض عند المحاولة.</div>';
+    h += '<div class="mut" style="line-height:1.8">في الوضع المرتبط بالخادم تُحفظ الأكواد مجزّأة (SHA-256) ولا يمكن عرض قائمة بها. توليد الأكواد من داخل التطبيق محمي بصلاحية حساب المالك على الخادم؛ إن لم تكن داخلًا بحساب المالك ستظهر رسالة رفض عند المحاولة.</div>';
     s.codes.forEach(function(c){
       h += '<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line)"><b style="letter-spacing:.5px">' + esc(c.code) + '</b>'
         + '<span class="badge ok">جديد — انسخه الآن</span>'
@@ -1332,13 +1332,17 @@ function setMode(mode){
 function setPerm(k, v){ DB.state.meta.perms[k] = !!v; DB.save(); toast('تم تحديث الصلاحيات'); }
 function genCodeUI(){
   if (REMOTE){
-    // api_generate_activation_code مقيّدة بـ service_role على الخادم:
-    // تنجح فقط من بيئة المالك، وتُرفض للمستخدمين العاديين.
+    // api_generate_activation_code محميّة على الخادم بفحص حساب المالك:
+    // تنجح فقط لحساب المالك المسجّل، وتُرفض للمستخدمين العاديين.
     rpc('api_generate_activation_code', {}).then(function(code){
       if (typeof code !== 'string' || !code){ toast('تعذّر توليد الكود من الخادم'); return; }
       DB.state.codes.unshift({code:code, used:false, createdAt:nowISO()});
       DB.save(); render(); toast('تم توليد كود جديد ✓ — انسخه الآن');
-    }).catch(function(){ toast('توليد الأكواد مقيّد لمالك الخادم (service_role) ولا يتم من حساب عادي'); });
+    }).catch(function(e){
+      var m = (e && e.message) || '';
+      if (m.indexOf('owner only') > -1) toast('تعذّر توليد الكود: التوليد مخصّص لحساب المالك وحده — تأكد أنك مسجّل ببريد المالك');
+      else toast('تعذّر توليد الكود من الخادم' + (m ? ': ' + m : '') + ' — أعد المحاولة، وإن تكرر أخبرني بنص هذه الرسالة');
+    });
     return;
   }
   var code = genCodeString();
@@ -1744,6 +1748,7 @@ function renderAuth(mode, notice){
     + '<label>كلمة المرور</label><input id="au-pass" type="password" autocomplete="' + (isLogin ? 'current-password' : 'new-password') + '" placeholder="••••••••" onkeydown="if(event.key===\'Enter\')doAuthSubmit()">'
     + '<div class="err" id="au-err"></div>'
     + '<button class="btn block" id="au-btn" onclick="doAuthSubmit()">' + (isLogin ? 'دخول' : 'إنشاء الحساب وبدء التجربة') + '</button>'
+    + (isLogin ? '<div style="text-align:center;margin-top:10px"><a href="javascript:void(0)" onclick="doAuthRecover()" style="color:var(--pri2);font-weight:700;font-size:13px">نسيت كلمة السر؟</a></div>' : '')
     + '<div class="mut" style="margin-top:10px;line-height:1.8">' + (isLogin ? 'ليس لديك حساب؟ اختر «إنشاء حساب» من الأعلى.' : 'بإنشاء الحساب تبدأ تجربتك المجانية فورًا، وقد يصلك رابط تأكيد على بريدك قبل أول دخول.') + '</div>'
     + '<div style="text-align:center;margin-top:12px;line-height:2"><a href="privacy.html" style="color:var(--pri2);font-weight:700;font-size:13px">سياسة الخصوصية</a> <span class="mut">·</span> <a href="terms.html" style="color:var(--pri2);font-weight:700;font-size:13px">شروط الاستخدام</a></div>'
     + '</div></div>';
@@ -1773,6 +1778,71 @@ function doAuthSubmit(){
     btn.textContent = authMode === 'login' ? 'دخول' : 'إنشاء الحساب وبدء التجربة';
     err.textContent = e.message || 'حدث خطأ. حاول مجددًا.';
   });
+}
+/* استعادة كلمة السر: طلب رابط الاستعادة إلى البريد */
+function authRecover(email){
+  var rt = window.location.origin + window.location.pathname;
+  return sbAuthPost('/auth/v1/recover?redirect_to=' + encodeURIComponent(rt), {email: email});
+}
+function doAuthRecover(){
+  var em = $('#au-email');
+  var email = em ? em.value.trim() : '';
+  var err = $('#au-err');
+  if (!email || email.indexOf('@') < 1){ if (err) err.textContent = 'اكتب بريدك الإلكتروني أولًا، ثم اضغط «نسيت كلمة السر؟» من جديد.'; return; }
+  authRecover(email).then(function(){
+    renderAuth('login', 'أُرسل رابط إعادة تعيين كلمة السر إلى بريدك (' + email + '). افتح الرابط من هذا المتصفح نفسه، وستظهر لك شاشة تعيين كلمة سر جديدة.');
+  }).catch(function(e){
+    if (err) err.textContent = e.message || 'تعذّر إرسال رابط الاستعادة. حاول مجددًا.';
+  });
+}
+/* العودة من روابط البريد (استعادة كلمة السر / رابط الدخول / تأكيد الحساب):
+   تصل الرموز في وسم الرابط #access_token=... فتُبنى الجلسة منها. */
+function parseHashParams(){
+  var h = (window.location.hash || '').replace(/^#\/?/, '');
+  var o = {};
+  h.split('&').forEach(function(kv){
+    var i = kv.indexOf('=');
+    if (i > 0){ try { o[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); } catch(e){} }
+  });
+  return o;
+}
+function handleAuthReturn(){
+  var p = parseHashParams();
+  if (!p.access_token) return false;
+  try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch(e){}
+  renderLoading();
+  fetch(CFG.SUPABASE_URL + '/auth/v1/user', {headers: {apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + p.access_token}})
+    .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(u){ if (!res.ok || !u || !u.id) throw new Error('bad user'); return u; }); })
+    .then(function(u){
+      AUTH.setFromTokenResponse({access_token: p.access_token, refresh_token: p.refresh_token || null, expires_in: p.expires_in ? parseInt(p.expires_in, 10) : 3600, user: u});
+      if (p.type === 'recovery'){ renderSetPassword(); }
+      else { bootRemote(); }
+    })
+    .catch(function(){ AUTH.clear(); renderAuth('login', 'انتهت صلاحية الرابط أو تعذّر إكمال العملية — سجّل الدخول من جديد، أو اطلب رابط استعادة جديدًا.'); });
+  return true;
+}
+/* شاشة تعيين كلمة سر جديدة بعد فتح رابط الاستعادة */
+function renderSetPassword(){
+  $('#app').style.display = 'none';
+  $('#lockRoot').innerHTML = '<div class="lockwrap">'
+    + '<div class="lockicon">🔑</div>'
+    + '<h2 style="text-align:center;margin:10px 0 6px">تعيين كلمة سر جديدة</h2>'
+    + '<p style="text-align:center;line-height:1.9;color:var(--mut)">اختر كلمة سر جديدة لحسابك — أنت وحدك من يعرفها، واحفظها في مكان آمن.</p>'
+    + '<div class="card"><label>كلمة السر الجديدة</label>'
+    + '<input id="np-pass" type="password" autocomplete="new-password" placeholder="6 أحرف على الأقل" onkeydown="if(event.key===\'Enter\')doSetPassword()">'
+    + '<div class="err" id="np-err"></div>'
+    + '<button class="btn block" id="np-btn" onclick="doSetPassword()">حفظ كلمة السر والدخول</button></div>'
+    + '</div>';
+}
+function doSetPassword(){
+  var v = $('#np-pass').value;
+  var err = $('#np-err'), btn = $('#np-btn');
+  if (!v || v.length < 6){ err.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.'; return; }
+  err.textContent = ''; btn.disabled = true; btn.textContent = 'جارٍ الحفظ…';
+  fetch(CFG.SUPABASE_URL + '/auth/v1/user', {method: 'PUT', headers: sbHeaders(true), body: JSON.stringify({password: v})})
+    .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(d){ if (!res.ok) throw new Error(sbErrMsg(d, res.status)); return d; }); })
+    .then(function(){ toast('تم تعيين كلمة السر الجديدة ✓'); bootRemote(); })
+    .catch(function(e){ btn.disabled = false; btn.textContent = 'حفظ كلمة السر والدخول'; err.textContent = e.message || 'حدث خطأ. حاول مجددًا.'; });
 }
 /* إقلاع الوضع البعيد: جلسة صالحة ← جلب الملف والبيانات ← عرض التطبيق */
 function bootRemote(){
@@ -1844,8 +1914,10 @@ var VIEWS = {
 DB.load();
 if (REMOTE){
   AUTH.load();
-  if (AUTH.session){ bootRemote(); }
-  else { renderAuth('login'); }
+  if (!handleAuthReturn()){
+    if (AUTH.session){ bootRemote(); }
+    else { renderAuth('login'); }
+  }
 } else {
   render();
 }
