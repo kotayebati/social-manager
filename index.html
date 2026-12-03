@@ -321,6 +321,7 @@ function applyProfile(p){
   if (!p) return;
   DB.state.meta.status = p.status || 'trial';
   DB.state.meta.trialStartedAt = p.trial_started_at || DB.state.meta.trialStartedAt;
+  DB.state.meta.activatedUntil = p.activated_until || null;
   DB.state.profileId = p.id;
 }
 /* جلب كل بيانات الحساب من الخادم وملء الذاكرة الوسيطة */
@@ -505,10 +506,21 @@ function trialInfo(){
   var used = dayDiffStr(today, start);
   return {used: used, remaining: 3 - used};
 }
+/* حالة الاشتراك المدفوع: دائم (بلا نهاية) أو محدّد بمهلة activatedUntil */
+function subInfo(){
+  var m = DB.state.meta;
+  if (m.status !== 'active') return {kind:'none', daysLeft:0, expired:false};
+  if (!m.activatedUntil) return {kind:'permanent', daysLeft:0, expired:false};
+  var msLeft = new Date(m.activatedUntil).getTime() - Date.now();
+  return {kind:'timed', until:m.activatedUntil, daysLeft:Math.ceil(msLeft / 86400000), expired: msLeft <= 0};
+}
 function isLocked(){
   // الحالة من ملف الخادم في الوضع البعيد (api_my_profile)، ومحليًا في الوضع المحلي
-  if (DB.state.meta.status === 'active') return false;
   if (DB.state.meta.status === 'locked') return true;
+  if (DB.state.meta.status === 'active'){
+    var si = subInfo();
+    return si.kind === 'timed' && si.expired;
+  }
   return trialInfo().remaining <= 0;
 }
 function genCodeString(){
@@ -597,7 +609,12 @@ function vHome(){
   var sched = s.posts.filter(function(p){ return p.status === 'مجدول'; }).length;
   var h = '';
   if (s.meta.status === 'active'){
-    h += '<div class="card" style="border-color:#bbf7d0;background:#f0fdf4">✅ حسابك مفعّل. أهلًا بك من جديد.</div>';
+    var siH = subInfo();
+    if (siH.kind === 'timed'){
+      h += '<div class="card" style="border-color:#bbf7d0;background:#f0fdf4">✅ اشتراكك فعّال — ينتهي في ' + esc(fmtDT(siH.until)) + ' (متبقّي ' + Math.max(siH.daysLeft, 0) + ' أيام). جدّد بكود جديد قبل الانتهاء حتى لا يتوقف التطبيق.</div>';
+    } else {
+      h += '<div class="card" style="border-color:#bbf7d0;background:#f0fdf4">✅ حسابك مفعّل (دائم). أهلًا بك من جديد.</div>';
+    }
   } else {
     var warnStyle = ti.remaining <= 1 ? ' style="border-color:#fecaca;background:#fef2f2"' : '';
     h += '<div class="card"' + warnStyle + '>⏳ متبقّي من تجربتك المجانية: <b>' + Math.max(ti.remaining, 0) + ' أيام</b> من أصل 3 أيام. بعد انتهائها ستحتاج كود تفعيل من المالك، وبياناتك تبقى محفوظة ولا تُحذف.</div>';
@@ -1255,8 +1272,13 @@ function vSettings(){
       }).join('')
     + '</div></div>';
   h += '<div class="card"><h3>التجربة والاشتراك</h3>';
-  if (m.status === 'active'){
-    h += '<div>✅ حسابك مفعّل بالكامل.</div>';
+  var siS = subInfo();
+  if (m.status === 'active' && siS.kind === 'permanent'){
+    h += '<div>✅ حسابك مفعّل بالكامل (تفعيل دائم بلا انتهاء).</div>';
+  } else if (m.status === 'active' && siS.kind === 'timed'){
+    h += '<div style="margin-bottom:10px">✅ اشتراكك فعّال حتى <b>' + esc(fmtDT(siS.until)) + '</b> — متبقّي <b>' + Math.max(siS.daysLeft, 0) + ' أيام</b>. التجديد بكود جديد يُضاف إلى ما تبقّى من اشتراكك.</div>'
+      + '<label>كود التجديد</label><input id="set-code" placeholder="SBA-XXXX-XXXX" style="text-transform:uppercase">'
+      + '<button class="btn block" onclick="applyCodeFrom(\'set-code\')">تجديد الاشتراك</button>';
   } else {
     h += '<div style="margin-bottom:10px">الحالة: فترة تجريبية — متبقّي <b>' + Math.max(ti.remaining, 0) + ' أيام</b>.</div>'
       + '<label>كود التفعيل</label><input id="set-code" placeholder="SBA-XXXX-XXXX" style="text-transform:uppercase">'
@@ -1264,14 +1286,20 @@ function vSettings(){
   }
   h += '</div>';
   h += '<div class="card"><h3>👑 المالك — أكواد التفعيل</h3>'
-    + '<div class="mut" style="line-height:1.8;margin-bottom:10px">هذا القسم خاص بمالك التطبيق: ولّد أكواد تفعيل وامنحها للمشتركين. الكود يُستخدم مرة واحدة.</div>'
-    + '<button class="btn block" onclick="genCodeUI()">توليد كود تفعيل جديد</button>'
+    + '<div class="mut" style="line-height:1.8;margin-bottom:10px">هذا القسم خاص بمالك التطبيق: اختر مدة الكود ثم ولّده وامنحه للمشترك. الكود يُستخدم مرة واحدة، ولا تنتهي صلاحيته قبل الاستعمال.</div>'
+    + '<div class="grid2">'
+    + '<button class="btn" onclick="genCodeUI(30)">كود شهر واحد</button>'
+    + '<button class="btn" onclick="genCodeUI(90)">كود 3 شهور</button>'
+    + '<button class="btn" onclick="genCodeUI(180)">كود 6 شهور</button>'
+    + '<button class="btn" onclick="genCodeUI(365)">كود سنة</button>'
+    + '</div>'
+    + '<button class="btn ghost block" style="margin-top:8px" onclick="genCodeUI(null)">كود دائم (بلا انتهاء)</button>'
     + '<div style="margin-top:10px">';
   if (REMOTE){
     h += '<div class="mut" style="line-height:1.8">في الوضع المرتبط بالخادم تُحفظ الأكواد مجزّأة (SHA-256) ولا يمكن عرض قائمة بها. توليد الأكواد من داخل التطبيق محمي بصلاحية حساب المالك على الخادم؛ إن لم تكن داخلًا بحساب المالك ستظهر رسالة رفض عند المحاولة.</div>';
     s.codes.forEach(function(c){
       h += '<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line)"><b style="letter-spacing:.5px">' + esc(c.code) + '</b>'
-        + '<span class="badge ok">جديد — انسخه الآن</span>'
+        + '<span class="badge ok">جديد' + (c.planLabel ? ' (' + esc(c.planLabel) + ')' : '') + ' — انسخه الآن</span>'
         + '<button class="btn ghost sm" style="margin-inline-start:auto" onclick="copyText(\'' + c.code + '\')">نسخ الكود</button></div>';
     });
   } else {
@@ -1330,14 +1358,22 @@ function setMode(mode){
   toast(mode === 'auto' ? 'تم التبديل إلى الوضع التلقائي' : 'تم التبديل إلى الوضع اليدوي');
 }
 function setPerm(k, v){ DB.state.meta.perms[k] = !!v; DB.save(); toast('تم تحديث الصلاحيات'); }
-function genCodeUI(){
+function planLabelFor(days){
+  if (days === 30) return 'شهر واحد';
+  if (days === 90) return '3 شهور';
+  if (days === 180) return '6 شهور';
+  if (days === 365) return 'سنة';
+  return 'دائم';
+}
+function genCodeUI(days){
+  var label = planLabelFor(days);
   if (REMOTE){
     // api_generate_activation_code محميّة على الخادم بفحص حساب المالك:
     // تنجح فقط لحساب المالك المسجّل، وتُرفض للمستخدمين العاديين.
-    rpc('api_generate_activation_code', {}).then(function(code){
+    rpc('api_generate_activation_code', {p_duration_days: days || null}).then(function(code){
       if (typeof code !== 'string' || !code){ toast('تعذّر توليد الكود من الخادم'); return; }
-      DB.state.codes.unshift({code:code, used:false, createdAt:nowISO()});
-      DB.save(); render(); toast('تم توليد كود جديد ✓ — انسخه الآن');
+      DB.state.codes.unshift({code:code, used:false, createdAt:nowISO(), planLabel:label});
+      DB.save(); render(); toast('تم توليد كود (' + label + ') ✓ — انسخه الآن');
     }).catch(function(e){
       var m = (e && e.message) || '';
       if (m.indexOf('owner only') > -1) toast('تعذّر توليد الكود: التوليد مخصّص لحساب المالك وحده — تأكد أنك مسجّل ببريد المالك');
@@ -1346,8 +1382,8 @@ function genCodeUI(){
     return;
   }
   var code = genCodeString();
-  DB.state.codes.unshift({code:code, used:false, createdAt:nowISO()});
-  DB.save(); render(); toast('تم توليد كود جديد ✓');
+  DB.state.codes.unshift({code:code, used:false, createdAt:nowISO(), planLabel:label});
+  DB.save(); render(); toast('تم توليد كود جديد (' + label + ') ✓');
 }
 function applyCodeFrom(inputId){
   var v = document.getElementById(inputId).value;
@@ -1874,10 +1910,13 @@ function bootRemote(){
    ============================================================ */
 function renderLock(){
   var root = $('#lockRoot');
+  var wasSub = DB.state.meta.status === 'active' || !!DB.state.meta.activatedUntil;
   root.innerHTML = '<div class="lockwrap">'
     + '<div class="lockicon">🔒</div>'
-    + '<h2 style="text-align:center;margin:10px 0 6px">انتهت فترتك التجريبية</h2>'
-    + '<p style="text-align:center;line-height:1.9;color:var(--mut)">انتهت أيام التجربة المجانية (3 أيام). كل بياناتك محفوظة ولن تُحذف. أدخل كود التفعيل الذي تحصل عليه من مالك التطبيق لفتح التطبيق كاملًا.</p>'
+    + '<h2 style="text-align:center;margin:10px 0 6px">' + (wasSub ? 'انتهى اشتراكك' : 'انتهت فترتك التجريبية') + '</h2>'
+    + '<p style="text-align:center;line-height:1.9;color:var(--mut)">' + (wasSub
+      ? 'انتهت مدة اشتراكك المدفوع. كل بياناتك محفوظة ولن تُحذف. أدخل كود تفعيل جديدًا (شهر، 3 شهور، 6 شهور، سنة، أو دائم) لتجديد اشتراكك وفتح التطبيق كاملًا.'
+      : 'انتهت أيام التجربة المجانية (3 أيام). كل بياناتك محفوظة ولن تُحذف. أدخل كود التفعيل الذي تحصل عليه من مالك التطبيق لفتح التطبيق كاملًا.') + '</p>'
     + '<div class="card"><label>كود التفعيل</label>'
     + '<input id="lock-code" placeholder="SBA-XXXX-XXXX" style="text-transform:uppercase;text-align:center;letter-spacing:1px">'
     + '<div class="err" id="lock-err"></div>'
