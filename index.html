@@ -1286,6 +1286,7 @@ function vSettings(){
       + '<button class="btn block" onclick="applyCodeFrom(\'set-code\')">تفعيل</button>';
   }
   h += '</div>';
+  if (!REMOTE || isOwner()){
   h += '<div class="card"><h3>👑 المالك — أكواد التفعيل</h3>'
     + '<div class="mut" style="line-height:1.8;margin-bottom:10px">هذا القسم خاص بمالك التطبيق: اختر مدة الكود ثم ولّده وامنحه للمشترك. الكود يُستخدم مرة واحدة، ولا تنتهي صلاحيته قبل الاستعمال.</div>'
     + '<div class="grid2">'
@@ -1319,6 +1320,7 @@ function vSettings(){
       + '<div class="mut">' + (cm.shop ? 'المحل: ' + esc(cm.shop) + ' — ' : '') + fmtDT(cm.ts) + '</div></div>';
   });
   h += '</div>';
+  }
   if (!REMOTE || isOwner()){
   h += '<div class="card"><h3>الربط بالخادم (Supabase / Gemini)</h3>'
     + '<div class="mut" style="line-height:1.9">Supabase: ' + (REMOTE ? '<b style="color:var(--ok)">مربوط — بياناتك تُحفظ في حسابك على الخادم عبر دوال آمنة، والجداول مغلقة بأي وصول مباشر</b>' : 'غير مربوط بعد (يعمل التطبيق محليًا بـ localStorage)') + '<br>'
