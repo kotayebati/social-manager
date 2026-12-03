@@ -1212,6 +1212,7 @@ function delPost(id){
    التواصل مع المالك
    ============================================================ */
 function contactEnabled(){ return !REMOTE || !!OWNER_ID; }
+function isOwner(){ return !!(OWNER_ID && AUTH.session && AUTH.session.user && AUTH.session.user.id === OWNER_ID); }
 function contactDisabledNote(){
   return '<div class="sugg" style="margin-top:4px">📭 <b>الإرسال غير مفعّل بعد في هذه النسخة:</b> لم يُضبط حساب المالك المستقبِل للرسائل بعد، لذلك لا يمكن إرسال رسالتك الآن — وبدل إرسال وهمي، ستُفعَّل هذه الخدمة فور ضبط حساب المالك. لطلب كود التفعيل تواصل مع المالك بالطريقة التي حصلت بها على التطبيق.</div>';
 }
@@ -1318,12 +1319,14 @@ function vSettings(){
       + '<div class="mut">' + (cm.shop ? 'المحل: ' + esc(cm.shop) + ' — ' : '') + fmtDT(cm.ts) + '</div></div>';
   });
   h += '</div>';
+  if (!REMOTE || isOwner()){
   h += '<div class="card"><h3>الربط بالخادم (Supabase / Gemini)</h3>'
     + '<div class="mut" style="line-height:1.9">Supabase: ' + (REMOTE ? '<b style="color:var(--ok)">مربوط — بياناتك تُحفظ في حسابك على الخادم عبر دوال آمنة، والجداول مغلقة بأي وصول مباشر</b>' : 'غير مربوط بعد (يعمل التطبيق محليًا بـ localStorage)') + '<br>'
     + 'رسائل التواصل إلى المالك: ' + (REMOTE ? (OWNER_ID ? '<b style="color:var(--ok)">مفعّلة</b>' : '<b style="color:var(--warn)">غير مفعّلة بعد (لم يُضبط حساب المالك في config.js)</b>') : 'تعمل محليًا داخل هذا الجهاز') + '<br>'
     + 'وسيط Gemini: ' + (cfgReady('GEMINI_PROXY_URL') ? '<b style="color:var(--ok)">الرابط موجود في config.js</b>' : 'غير مربوط بعد (المساعد يعمل بقواعد محلية)') + '<br>'
     + 'ربط ميتا (فيسبوك/إنستغرام): ' + (metaReady() ? '<b style="color:var(--ok)">مفعّل — الربط الحقيقي متاح من شاشة الحسابات</b>' : 'غير مفعّل بعد (ينتظر تسجيل تطبيق المطوّر لدى ميتا وضبط META_APP_ID وSOCIAL_WORKER_URL في config.js)') + '<br>'
     + 'خطوات الربط الكاملة في ملف README-DEPLOY.md المرافق للحزمة.</div></div>';
+  }
   if (REMOTE){
     h += '<div class="card"><h3>إدارة البيانات</h3>'
       + '<div class="mut" style="line-height:1.8;margin-bottom:10px">بياناتك الأساسية (المنتجات والطلبات والمنشورات) محفوظة على الخادم في حسابك ولا تُحذف من هنا. حذف بيانات العرض المحلية على هذا الجهاز فقط يتم بتسجيل الخروج، وستعود بياناتك كاملة عند الدخول من جديد.</div>'
