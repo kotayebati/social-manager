@@ -1974,5 +1974,43 @@ if ('serviceWorker' in navigator){
   });
 }
 </script>
+<!-- زر تثبيت التطبيق (PWA): يظهر للزبون على الهاتف ليحتفظ بالتطبيق على شاشته الرئيسية -->
+<div id="pwa-install-banner" style="display:none;position:fixed;right:12px;left:12px;bottom:12px;z-index:9999;background:#0b3d91;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.35);direction:rtl">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div style="font-size:26px;line-height:1">📲</div>
+    <div style="flex:1;font-size:14px;line-height:1.7"><b>ثبّت التطبيق على هاتفك</b><br>يبقى عندك على الشاشة الرئيسية مثل أي تطبيق، ويفتح دون متصفح.</div>
+    <button id="pwa-install-btn" style="background:#f97316;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap">تثبيت الآن</button>
+    <button id="pwa-install-close" aria-label="إغلاق" style="background:transparent;color:#fff;border:0;font-size:18px;cursor:pointer;padding:4px">✕</button>
+  </div>
+</div>
+<div id="pwa-install-help" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,.7);direction:rtl">
+  <div style="background:#fff;color:#0f172a;max-width:420px;margin:12vh auto 0;border-radius:16px;padding:20px;line-height:2;font-size:15px">
+    <b style="font-size:17px">طريقة التثبيت من المتصفح:</b><br>
+    1. اضغط قائمة النقاط الثلاث <b>⋮</b> في أعلى متصفح كروم.<br>
+    2. اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.<br>
+    3. اضغط <b>«تثبيت»</b> — ستظهر أيقونة التطبيق على شاشتك الرئيسية.<br>
+    <button id="pwa-help-close" style="margin-top:10px;background:#0b3d91;color:#fff;border:0;border-radius:10px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer">فهمت</button>
+  </div>
+</div>
+<script>
+(function(){
+  var banner = document.getElementById('pwa-install-banner');
+  var help = document.getElementById('pwa-install-help');
+  var deferred = null;
+  function isStandalone(){ return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+  function snoozed(){ try { var t = +localStorage.getItem('pwaInstallSnooze') || 0; return Date.now() - t < 3*24*3600*1000; } catch(e){ return false; } }
+  function installedFlag(){ try { return localStorage.getItem('pwaInstalled') === '1'; } catch(e){ return false; } }
+  function show(){ if (isStandalone() || installedFlag() || snoozed()) return; banner.style.display = 'block'; }
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred = e; show(); });
+  window.addEventListener('appinstalled', function(){ try { localStorage.setItem('pwaInstalled','1'); } catch(e){} banner.style.display = 'none'; });
+  document.getElementById('pwa-install-btn').addEventListener('click', function(){
+    if (deferred){ deferred.prompt(); deferred.userChoice.then(function(){ deferred = null; banner.style.display = 'none'; }); }
+    else { help.style.display = 'block'; }
+  });
+  document.getElementById('pwa-install-close').addEventListener('click', function(){ try { localStorage.setItem('pwaInstallSnooze', String(Date.now())); } catch(e){} banner.style.display = 'none'; });
+  document.getElementById('pwa-help-close').addEventListener('click', function(){ help.style.display = 'none'; });
+  if (/Android/i.test(navigator.userAgent)) { setTimeout(show, 2500); }
+})();
+</script>
 </body>
 </html>
