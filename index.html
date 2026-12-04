@@ -1992,6 +1992,17 @@ if ('serviceWorker' in navigator){
     <button id="pwa-help-close" style="margin-top:10px;background:#0b3d91;color:#fff;border:0;border-radius:10px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer">فهمت</button>
   </div>
 </div>
+<div id="pwa-iab-help" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,.7);direction:rtl">
+  <div style="background:#fff;color:#0f172a;max-width:420px;margin:10vh auto 0;border-radius:16px;padding:20px;line-height:2;font-size:15px">
+    <b style="font-size:17px">أنت داخل متصفح فيسبوك الآن</b><br>
+    التثبيت بضغطة واحدة لا يعمل داخل فيسبوك. عندك طريقتان سهلتان:<br>
+    <b>الأسهل — حمّل التطبيق كاملًا:</b><br>
+    <a href="social-manager.apk" download style="display:block;text-align:center;background:#f97316;color:#fff;border-radius:10px;padding:11px;font-size:15px;font-weight:700;text-decoration:none;margin:6px 0">⬇ تحميل التطبيق الآن</a>
+    بعد التحميل افتح الملف واضغط «تثبيت» — قد يطلب هاتفك السماح بالتثبيت من المتصفح مرة واحدة فقط، اختر «سماح».<br>
+    <b>أو افتح في كروم:</b> اضغط ⋮ في الأعلى واختر «فتح في كروم»، ثم اضغط زر «تثبيت الآن» هناك.<br>
+    <button id="pwa-iab-close" style="margin-top:10px;background:#0b3d91;color:#fff;border:0;border-radius:10px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer">فهمت</button>
+  </div>
+</div>
 <script>
 (function(){
   var banner = document.getElementById('pwa-install-banner');
@@ -2003,10 +2014,13 @@ if ('serviceWorker' in navigator){
   function show(){ if (isStandalone() || installedFlag() || snoozed()) return; banner.style.display = 'block'; }
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred = e; show(); });
   window.addEventListener('appinstalled', function(){ try { localStorage.setItem('pwaInstalled','1'); } catch(e){} banner.style.display = 'none'; });
+  var inIAB = /FBAN|FBAV|FB_IAB|Instagram/i.test(navigator.userAgent);
   document.getElementById('pwa-install-btn').addEventListener('click', function(){
-    if (deferred){ deferred.prompt(); deferred.userChoice.then(function(){ deferred = null; banner.style.display = 'none'; }); }
+    if (inIAB){ document.getElementById('pwa-iab-help').style.display = 'block'; }
+    else if (deferred){ deferred.prompt(); deferred.userChoice.then(function(){ deferred = null; banner.style.display = 'none'; }); }
     else { help.style.display = 'block'; }
   });
+  document.getElementById('pwa-iab-close').addEventListener('click', function(){ document.getElementById('pwa-iab-help').style.display = 'none'; });
   document.getElementById('pwa-install-close').addEventListener('click', function(){ try { localStorage.setItem('pwaInstallSnooze', String(Date.now())); } catch(e){} banner.style.display = 'none'; });
   document.getElementById('pwa-help-close').addEventListener('click', function(){ help.style.display = 'none'; });
   if (/Android/i.test(navigator.userAgent)) { setTimeout(show, 2500); }
