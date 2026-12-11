@@ -247,8 +247,17 @@ function sbErrMsg(d, status){
   if (m.indexOf('Password should be') > -1) return 'كلمة المرور ضعيفة — اجعلها 6 أحرف على الأقل.';
   return m ? ('حدث خطأ: ' + m) : ('حدث خطأ غير متوقع (' + status + '). حاول مجددًا.');
 }
+/* مهلة قصوى لكل طلب خادم: اتصال متعلّق لا يترك الزبون عالقًا في شاشة التحميل */
+function fetchWithTimeout(url, opts, ms){
+  opts = opts || {};
+  if (typeof AbortController === 'undefined') return fetch(url, opts);
+  var ctrl = new AbortController();
+  var timer = setTimeout(function(){ ctrl.abort(); }, ms || 10000);
+  opts.signal = ctrl.signal;
+  return fetch(url, opts).then(function(r){ clearTimeout(timer); return r; }, function(e){ clearTimeout(timer); throw e; });
+}
 function sbAuthPost(path, body){
-  return fetch(CFG.SUPABASE_URL + path, {method:'POST', headers: sbHeaders(false), body: JSON.stringify(body)})
+  return fetchWithTimeout(CFG.SUPABASE_URL + path, {method:'POST', headers: sbHeaders(false), body: JSON.stringify(body)})
     .then(function(res){
       return res.json().catch(function(){ return {}; }).then(function(d){
         if (!res.ok) throw new Error(sbErrMsg(d, res.status));
@@ -289,7 +298,7 @@ function ensureFreshToken(){
    استدعاء دوال RPC الآمنة (api_*) — الوصول الوحيد إلى الجداول
    ============================================================ */
 function rpcOnce(name, args){
-  return fetch(CFG.SUPABASE_URL + '/rest/v1/rpc/' + name, {
+  return fetchWithTimeout(CFG.SUPABASE_URL + '/rest/v1/rpc/' + name, {
     method:'POST', headers: sbHeaders(true), body: JSON.stringify(args || {})
   }).then(function(res){
     if (res.status === 204) return {status: res.status, data: null};
@@ -1773,6 +1782,15 @@ function renderLoading(){
   $('#lockRoot').innerHTML = '<div class="lockwrap"><div class="lockicon">⏳</div>'
     + '<p style="text-align:center;line-height:1.9;color:var(--mut)">جارٍ تحميل بيانات حسابك من الخادم…</p></div>';
 }
+function renderBootError(){
+  $('#app').style.display = 'none';
+  $('#lockRoot').innerHTML = '<div class="lockwrap"><div class="lockicon">📡</div>'
+    + '<h2 style="text-align:center;margin:10px 0 6px">الاتصال بالخادم ضعيف الآن</h2>'
+    + '<p style="text-align:center;line-height:1.9;color:var(--mut)">حسابك وبياناتك محفوظة، ولم تُحذف جلستك. تأكد من اتصالك ثم أعد المحاولة.</p>'
+    + '<button class="btn block" onclick="bootRemote()">إعادة المحاولة</button>'
+    + '<p style="text-align:center;margin-top:12px"><a href="javascript:void(0)" onclick="bootLogout()" style="color:var(--pri2);font-weight:700;font-size:13px">تسجيل الدخول بحساب آخر</a></p></div>';
+}
+function bootLogout(){ AUTH.clear(); DB.remoteReady = false; renderAuth('login', ''); }
 function renderAuth(mode, notice){
   if (mode) authMode = mode;
   if (notice != null) authNotice = notice;
@@ -1853,7 +1871,7 @@ function handleAuthReturn(){
   if (!p.access_token) return false;
   try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch(e){}
   renderLoading();
-  fetch(CFG.SUPABASE_URL + '/auth/v1/user', {headers: {apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + p.access_token}})
+  fetchWithTimeout(CFG.SUPABASE_URL + '/auth/v1/user', {headers: {apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + p.access_token}})
     .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(u){ if (!res.ok || !u || !u.id) throw new Error('bad user'); return u; }); })
     .then(function(u){
       AUTH.setFromTokenResponse({access_token: p.access_token, refresh_token: p.refresh_token || null, expires_in: p.expires_in ? parseInt(p.expires_in, 10) : 3600, user: u});
@@ -1881,7 +1899,7 @@ function doSetPassword(){
   var err = $('#np-err'), btn = $('#np-btn');
   if (!v || v.length < 6){ err.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.'; return; }
   err.textContent = ''; btn.disabled = true; btn.textContent = 'جارٍ الحفظ…';
-  fetch(CFG.SUPABASE_URL + '/auth/v1/user', {method: 'PUT', headers: sbHeaders(true), body: JSON.stringify({password: v})})
+  fetchWithTimeout(CFG.SUPABASE_URL + '/auth/v1/user', {method: 'PUT', headers: sbHeaders(true), body: JSON.stringify({password: v})})
     .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(d){ if (!res.ok) throw new Error(sbErrMsg(d, res.status)); return d; }); })
     .then(function(){ toast('تم تعيين كلمة السر الجديدة ✓'); bootRemote(); })
     .catch(function(e){ btn.disabled = false; btn.textContent = 'حفظ كلمة السر والدخول'; err.textContent = e.message || 'حدث خطأ. حاول مجددًا.'; });
@@ -1905,9 +1923,9 @@ function bootRemote(){
     if (linked === 'ok') navStack.push({screen:'accounts', params:{}});
     render();
   }).catch(function(){
-    AUTH.clear();
+    /* لا نمسح الجلسة عند ضعف الاتصال: الزبون يعيد المحاولة دون تسجيل دخول جديد */
     DB.remoteReady = false;
-    renderAuth('login', 'انتهت الجلسة أو تعذّر الاتصال بالخادم — سجّل الدخول من جديد.');
+    renderBootError();
   });
 }
 
